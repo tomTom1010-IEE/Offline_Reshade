@@ -1,3 +1,7 @@
+# Unreleased
+
+- Offline ReShade is now licensed under AGPL-3.0-only; the repository's `LICENSE` previously held GPL-3.0. ReShade's code keeps its BSD 3-clause license (`LICENSE.md`). Release packages now include `LICENSE` beside `LICENSE.md`.
+
 # Offline ReShade 0.9.0
 
 - The window is redesigned. Image and preset menus, undo/redo and Export sit in the title bar, with a one-line status bar below. Effects are one list with Active and Available sections, a switch on each row, compact parameter rows and parameter search. Text and caption buttons follow dark mode, and file pickers also open when the app runs elevated.

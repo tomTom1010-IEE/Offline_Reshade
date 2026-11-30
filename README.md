@@ -702,6 +702,15 @@ debug symbols, import libraries, and any `.fx` / `.fxh` shader resources.
 
 ## License
 
-This project is based on ReShade. ReShade is licensed under the terms of the
-[BSD 3-clause license](LICENSE.md). Some ReShade source files are dual-licensed
-under MIT where stated in their file headers.
+Offline ReShade is licensed under the
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
+
+It is based on ReShade by Patrick Mours. ReShade's code keeps its
+[BSD 3-clause license](LICENSE.md), and some ReShade source files are
+dual-licensed under MIT where stated in their file headers.
+
+The AGPL covers network use as well as distribution. If you run a modified
+version of Offline ReShade for users who interact with it over a network, for
+example a remote rendering service built on the MCP or automation interfaces,
+you must offer those users the complete corresponding source of your version
+under the same license.

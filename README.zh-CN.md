@@ -338,3 +338,11 @@ KK bridge 可能输出 color 尺寸的 depth，也可能输出 2x resolution dep
   - 依赖游戏实时渲染数据的 add-on 可能不兼容离线宿主。
 
 高对比度模式使用系统主题资源；第三方 Add-on 原生界面能否跟随主题，仍由 Add-on 自身决定。
+
+## 许可证
+
+Offline ReShade 采用 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）授权。
+
+本项目基于 Patrick Mours 的 ReShade。ReShade 的代码仍沿用其 [BSD 3-clause 许可证](LICENSE.md)，部分 ReShade 源文件按文件头说明同时以 MIT 授权。
+
+AGPL 同时约束网络使用和分发：如果你修改 Offline ReShade 后通过网络向用户提供服务（例如基于 MCP 或自动化接口搭建的远程渲染服务），必须以同一许可证向这些用户提供你所用版本的完整对应源代码。

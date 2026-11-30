@@ -30,7 +30,7 @@ def source_files():
     paths = git('ls-files', '--cached', '--others', '--exclude-standard', '-z').split('\0')
     directories = {'source', 'include', 'res', 'deps', 'tools', 'tests', 'maintenance', '.github', 'docs',
                    'OfflineReShade.Core', 'OfflineReShade.Mcp', 'OfflineReShadeWinUI'}
-    root_files = {'global.json', '.gitmodules', 'README.md', 'README.zh-CN.md', 'LICENSE.md', 'CHANGELOG.md', 'offlineReshadelogo.png'}
+    root_files = {'global.json', '.gitmodules', 'README.md', 'README.zh-CN.md', 'LICENSE', 'LICENSE.md', 'CHANGELOG.md', 'offlineReshadelogo.png'}
     return sorted({p for p in paths if p and (p.split('/')[0] in directories or p in root_files or '/' not in p and Path(p).suffix in {'.vcxproj', '.props', '.sln'}) and not (ROOT / p).is_dir()})
 
 
