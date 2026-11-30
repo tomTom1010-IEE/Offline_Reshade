@@ -117,6 +117,7 @@ try {
         Invoke-Checked 'dotnet' @('run', '--project', 'tests\OfflineReShade.Core.Tests\OfflineReShade.Core.Tests.csproj', '-c', 'Release', '--nologo')
         Invoke-Checked 'python' @('tests\run_integration.py', '--package', $stage, '--work', (Join-Path $OutputDirectory "verification-$stamp"))
         Invoke-Checked 'python' @('tests\run_fx_knowledge.py', '--package', $stage, '--work', (Join-Path $OutputDirectory "fx-knowledge-$stamp"))
+        Invoke-Checked 'python' @('tests\run_fx_edit_loop.py', '--package', $stage, '--work', (Join-Path $OutputDirectory "fx-edit-loop-$stamp"))
         Invoke-Checked 'python' @('tests\run_input_workflow.py', '--package', $stage, '--work', (Join-Path $OutputDirectory "input-workflow-$stamp"))
         Invoke-Checked 'python' @('tests\run_export_workflow.py', '--package', $stage, '--work', (Join-Path $OutputDirectory "export-workflow-$stamp"))
         Invoke-Checked 'python' @('tests\run_edit_history.py', '--package', $stage, '--work', (Join-Path $OutputDirectory "edit-history-$stamp"))

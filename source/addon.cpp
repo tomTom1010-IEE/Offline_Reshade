@@ -398,6 +398,10 @@ bool ReShadeGetOfflineUniformDefault(reshade::api::effect_runtime *runtime, resh
 {
 	return runtime != nullptr && static_cast<reshade::runtime *>(runtime)->offline_uniform_default(variable, values, count);
 }
+bool ReShadeGetOfflineEffectStatus(reshade::api::effect_runtime *runtime, char *value, size_t *size)
+{
+	return runtime != nullptr && copy_offline_string(static_cast<reshade::runtime *>(runtime)->offline_effect_status(), value, size);
+}
 
 #include "d3d9/d3d9_impl_device.hpp"
 #include "d3d9/d3d9_impl_swapchain.hpp"

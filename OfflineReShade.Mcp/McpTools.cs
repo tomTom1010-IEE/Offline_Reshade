@@ -227,6 +227,32 @@ public sealed class McpTools(McpBridge bridge, EffectKnowledgeBase knowledge)
     public Task<CallToolResult> SetPreprocessorDefinition(string effectName, string name, string value, CancellationToken cancellationToken, string? transactionId = null)
         => ExecuteToolAsync("set_preprocessor_definition", new { effectName, name, value, transactionId }, cancellationToken);
 
+    [McpServerTool(Name = "reload_effects", Destructive = false), Description("Recompile effects from disk after editing FX source: one effect file (effectName, for example \"MyEffect.fx\") or every effect when effectName is empty. Waits until compilation finishes and frames render, then reports each effect's compiler result as ok, warnings or errors, with file:line:column locations relative to the effects folder; a full reload lists only effects with warnings or errors. Parameter values, technique states and order are kept, and undo history is kept unless the edit changed the effects' parameters or techniques (the result says which). A newly added .fx file needs a full reload. Add-on DLLs are not reloaded. Edit a copy of the effects folder, not the user's originals.")]
+    public Task<CallToolResult> ReloadEffects(CancellationToken cancellationToken, string effectName = "")
+        => ExecuteToolAsync("reload_effects", string.IsNullOrWhiteSpace(effectName) ? new { } : new { effectName }, cancellationToken);
+
+    [McpServerTool(Name = "compare_images", Destructive = false), Description("Compare two PNG files of the same size, such as export_image results before and after an FX edit, and return per-channel mean and maximum absolute difference, the mean signed change (b - a), mean luma of each image, PSNR over RGB (null when identical), the number and share of pixels whose largest channel difference exceeds threshold (0-255, default 0), and the bounding box of those pixels. region limits the comparison to [x0, y0, x1, y1] in normalized 0..1 coordinates. diffPath, an absolute .png path that must not exist yet, receives a heat map of the compared area: black where equal, then red, yellow and white as a channel difference reaches 64. Inputs are only read; different sizes are an error.")]
+    public async Task<CallToolResult> CompareImages(string a, string b, CancellationToken cancellationToken, double[]? region = null, int threshold = 0, string? diffPath = null)
+    {
+        try
+        {
+            var result = await Task.Run(() => ImageMetrics.Compare(a, b, region, threshold, string.IsNullOrWhiteSpace(diffPath) ? null : diffPath, cancellationToken), cancellationToken);
+            return new CallToolResult { Content = [new TextContentBlock { Text = result.GetRawText() }], StructuredContent = result };
+        }
+        catch (Exception error) when (error is not OperationCanceledException) { return ErrorText(error); }
+    }
+
+    [McpServerTool(Name = "image_stats", ReadOnly = true), Description("Measure a PNG file, for the whole image or for each of up to 16 regions ([x0, y0, x1, y1] in normalized 0..1 coordinates): red, green, blue, alpha and Rec. 709 luma mean, minimum, maximum and 1st/5th/50th/95th/99th percentiles on the 0..255 scale. Use it to check exposure or color after an FX edit, for example the luma of a sky region.")]
+    public async Task<CallToolResult> ImageStats(string path, CancellationToken cancellationToken, double[][]? regions = null)
+    {
+        try
+        {
+            var result = await Task.Run(() => ImageMetrics.Stats(path, regions, cancellationToken), cancellationToken);
+            return new CallToolResult { Content = [new TextContentBlock { Text = result.GetRawText() }], StructuredContent = result };
+        }
+        catch (Exception error) when (error is not OperationCanceledException) { return ErrorText(error); }
+    }
+
     [McpServerTool(Name = "render_preview"), Description("Return a clean PNG preview image to the model after FX compilation and actual warmup frames. Maximum width is 2048 pixels.")]
     public async Task<CallToolResult> RenderPreview(CancellationToken cancellationToken, int maxWidth = 1280, int warmupFrames = 5)
     {

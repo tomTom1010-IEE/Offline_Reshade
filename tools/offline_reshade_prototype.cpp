@@ -99,6 +99,8 @@ namespace
         bool (*dependencies)(reshade::api::effect_runtime *, char *, size_t *) = nullptr;
 		// Optional: without it list_state omits uniform defaultValue.
 		bool (*uniform_default)(reshade::api::effect_runtime *, reshade::api::effect_uniform_variable, uint32_t *, size_t) = nullptr;
+		// Optional: without it get_effect_status reports itself unsupported.
+		bool (*effect_status)(reshade::api::effect_runtime *, char *, size_t *) = nullptr;
 		bool (*get_addon_overlay_state_json)(char *, size_t *) = nullptr;
 		void (*set_addon_imgui_capture_enabled)(bool) = nullptr;
 		bool (*get_addon_imgui_capture_json)(char *, size_t *) = nullptr;
@@ -669,6 +671,7 @@ namespace
 		result.export_error = reinterpret_cast<decltype(result.export_error)>(GetProcAddress(result.module, "ReShadeGetOfflineExportError"));
         result.dependencies = reinterpret_cast<decltype(result.dependencies)>(GetProcAddress(result.module, "ReShadeGetOfflineDependencies"));
 		result.uniform_default = reinterpret_cast<decltype(result.uniform_default)>(GetProcAddress(result.module, "ReShadeGetOfflineUniformDefault"));
+		result.effect_status = reinterpret_cast<decltype(result.effect_status)>(GetProcAddress(result.module, "ReShadeGetOfflineEffectStatus"));
         result.is_runtime_loading = reinterpret_cast<decltype(result.is_runtime_loading)>(GetProcAddress(result.module, "ReShadeIsEffectRuntimeLoading"));
 		result.get_addon_overlay_state_json = reinterpret_cast<decltype(result.get_addon_overlay_state_json)>(GetProcAddress(result.module, "ReShadeGetAddonOverlayStateJson"));
 		result.set_addon_imgui_capture_enabled = reinterpret_cast<decltype(result.set_addon_imgui_capture_enabled)>(GetProcAddress(result.module, "ReShadeSetAddonImGuiCaptureEnabled"));
@@ -2180,6 +2183,8 @@ namespace
 
 		// Set before start(); a renderer without the export omits uniform defaults.
 		void set_uniform_default_reader(uniform_default_reader reader) { _uniform_default = reader; }
+		using effect_status_reader = bool (*)(reshade::api::effect_runtime *, char *, size_t *);
+		void set_effect_status_reader(effect_status_reader reader) { _effect_status = reader; }
 
 		~control_server()
 		{
@@ -2344,6 +2349,14 @@ namespace
 					if (!json_get_bool(command.params, "original", original)) return make_error(command.id, "invalid_argument", "original is required.");
 					_stats->preview_original = original;
 					return make_response(command.id, "{\"previewOriginal\":" + std::string(original ? "true" : "false") + "}");
+				}
+				if (command.method == "get_effect_status")
+				{
+					// Per-effect compiler verdict, so a broken FX edit is reported instead of only failing export validation.
+					if (_effect_status == nullptr) return make_error(command.id, "not_supported", "This ReShade build cannot report effect compile status.");
+					const bool loading = _runtime_loading && _runtime_loading();
+					const std::string effects = loading ? std::string() : runtime_string([&](char *buffer, size_t *size) { _effect_status(_runtime, buffer, size); });
+					return make_response(command.id, "{\"loading\":" + std::string(loading ? "true" : "false") + ",\"effects\":" + (effects.empty() ? std::string("[]") : effects) + "}");
 				}
 				if (command.method == "validate_export") {
                     const auto error = _validation();
@@ -2703,6 +2716,7 @@ namespace
 		runtime_loading_callback _runtime_loading;
         validation_callback _validation, _dependencies;
 		uniform_default_reader _uniform_default = nullptr;
+		effect_status_reader _effect_status = nullptr;
 		std::atomic_bool _running = false;
 		std::thread _thread;
 		std::mutex _queue_mutex;
@@ -3245,6 +3259,7 @@ int run_offline(int argc, wchar_t **argv)
                 return reshade.call_addon_service(runtime, addon.c_str(), method.c_str(), request.c_str());
             });
 		control->set_uniform_default_reader(reshade.uniform_default);
+		control->set_effect_status_reader(reshade.effect_status);
 		control->start();
 	}
 

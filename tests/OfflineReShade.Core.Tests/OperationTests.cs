@@ -14,11 +14,12 @@ internal static class OperationTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = new List<string>();
-        var block = false; var exportPreset = true; var failReload = false; var value = 0;
+        var block = false; var exportPreset = true; var failReload = false; var value = 0; ulong frames = 0;
         Task Open(RenderInput next, CancellationToken token) { input = next; return Task.CompletedTask; }
         async Task<JsonElement> Call(string method, object? args, CancellationToken token)
         {
-            if (method == "get_runtime_info") return AutomationEngine.Json(new { frameCount = 1, inputGeneration = 1, loading = false, presetPath = preset });
+            // Frames advance like a running renderer; reload_effects waits for rendered frames after recompiling.
+            if (method == "get_runtime_info") return AutomationEngine.Json(new { frameCount = ++frames, inputGeneration = 1, loading = false, presetPath = preset });
             if (method == "get_edit_state") return HistoryTests.SimpleState(value);
             if (method == "set_uniform")
             {
