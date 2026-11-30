@@ -140,6 +140,7 @@ public sealed partial class AutomationEngine
     private async Task<JsonElement> ExecuteMutationAsync(string method, JsonElement args, CancellationToken token)
     {
         if (method == "mutate_addon_service") return await MutateAddonServiceAsync(args, token);
+        if (method == "reload_effects") return await ReloadEffectsAsync(args, token);
         if (method == "press_uniform")
         {
             var id = args.GetProperty("id").GetString();

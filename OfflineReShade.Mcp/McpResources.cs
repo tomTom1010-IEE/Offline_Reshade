@@ -19,6 +19,8 @@ public sealed class McpResources
         "When a parameter's effect is unclear, call search_effect_source with its name and read the surrounding code with get_effect_source.\n" +
         "Before tuning an effect, call get_effect_knowledge for notes earlier sessions verified. As soon as you verify something non-obvious " +
         "(a cited shader line or a render_preview A/B), record it with record_effect_note; never record per-image values such as focus or exposure.\n" +
+        "To fix or extend an effect, edit a copy of the effects folder (never the user's originals without asking), call reload_effects and read its diagnostics, " +
+        "then export_image and check the change with compare_images or image_stats. Keep a patch of your edits and respect the FX license.\n" +
         "Read the resource " + AgentGuideUri + " for depth conventions, ordering heuristics and known traps.";
 
     private static readonly Lazy<string> Guide = new(() =>

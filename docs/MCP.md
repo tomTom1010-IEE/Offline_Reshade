@@ -225,6 +225,8 @@ edge. The preview composition transform accounts for DPI independently of output
 | `get_status` | Loading, dimensions, frame count and input generation |
 | `list_effects` | Paginated uniform metadata, current values and shader defaults; techniques with their annotations |
 | `search_effect_source`, `get_effect_source` | Search and read the shader sources of the session's effect directory (read-only, bounded) |
+| `reload_effects` | Recompile one edited effect file, or all effects, and report each effect's compile result with file:line diagnostics |
+| `compare_images`, `image_stats` | Compare two same-size PNGs (differences, PSNR, changed area, optional heat map) or measure regions of one (mean, extremes, percentiles) |
 | `get_effect_knowledge`, `record_effect_note`, `update_effect_note`, `delete_effect_note` | Read and maintain verified per-effect notes shared by every client |
 | `set_parameters` | Set uniforms using `effect.fx::uniform` IDs |
 | `set_technique`, `set_effects_enabled` | Change technique or global effect state |
@@ -261,6 +263,45 @@ Items may use different presets, effect directories and dimensions. Each item's
 settings are frozen when the task starts; matching the current preset captures
 live unsaved FX edits. See [Frozen batch tasks](#frozen-batch-tasks-broker-7) for
 per-item results, saved-task recovery and context restoration.
+
+## Editing FX source: reload, render, compare
+
+An agent can fix or extend the user's own FX and verify the result without leaving MCP:
+read the source, edit a copy, `reload_effects`, `render_preview` or `export_image`, then
+`compare_images` / `image_stats`, and record a verified note.
+
+`reload_effects {effectName?}` recompiles one effect file (`"MyEffect.fx"`, any letter case) or,
+without a name, every effect. A newly added `.fx` file needs a full reload. The host first saves
+its working preset, then reloads, waits for compilation and rendered frames, and reports:
+
+- `effects`: per effect, `status` (`ok`, `warnings`, `errors` or `skipped`), `diagnostics` with
+  `severity`, `location` (`file:line:column`, relative to the effects folder like the source tools)
+  and `message`, plus `otherMessages` for compiler lines without a location. A full reload lists
+  only effects with warnings or errors; `summary` counts all of them.
+- `parameters` and `undoHistory`: values, technique states and order are kept across a reload.
+  Undo history is kept unless the edit changed the effects' parameters or techniques; then
+  history restarts and the result says so.
+- `note`: present when an effect failed. A broken effect's techniques stay requested in the
+  preset and come back once it compiles again; exports refuse it until then.
+
+Add-on DLLs are not reloaded (stop and reopen the renderer for those). Effect notes whose
+cited files changed show as POSSIBLY STALE through their fingerprint.
+
+`compare_images {a, b, region?, threshold?, diffPath?}` compares two PNG files of the same size
+(for example `export_image` results before and after an edit). It returns per-channel mean and
+maximum absolute difference and the mean signed change (`b − a`), mean luma of each image, PSNR
+over RGB (`null` when identical), the count and share of pixels whose largest channel difference
+exceeds `threshold`, and their bounding box. `diffPath` writes a heat map of the compared area
+(black where equal, then red, yellow and white as a difference reaches 64) to a new absolute `.png`
+path; existing files are never replaced. `image_stats {path, regions?}` reports red, green, blue,
+alpha and Rec. 709 luma mean, minimum, maximum and 1st/5th/50th/95th/99th percentiles (0–255) for
+the whole image or up to 16 regions. Regions are `[x0, y0, x1, y1]` in normalized 0..1
+coordinates. Both tools only read their inputs and stream rows, so memory stays proportional to
+the image width; interlaced PNGs and sizes over 16384 pixels per side are refused.
+
+The native host's `get_effect_status` method reads the optional offline export
+`ReShadeGetOfflineEffectStatus`. With an older ReShade DLL, reload still works and reports
+`compileStatusAvailable: false`.
 
 ## FX knowledge for agents
 

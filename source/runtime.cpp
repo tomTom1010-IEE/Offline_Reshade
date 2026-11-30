@@ -3018,6 +3018,52 @@ std::string reshade::runtime::offline_dependencies() const
 	return result;
 }
 
+static std::string offline_json_escape(const std::string &text)
+{
+	std::string result;
+	result.reserve(text.size() + 2);
+	for (const char c : text)
+	{
+		switch (c)
+		{
+		case '"': result += "\\\""; break;
+		case '\\': result += "\\\\"; break;
+		case '\n': result += "\\n"; break;
+		case '\r': result += "\\r"; break;
+		case '\t': result += "\\t"; break;
+		default:
+			if (static_cast<unsigned char>(c) < 0x20)
+			{
+				char escaped[8];
+				std::snprintf(escaped, sizeof(escaped), "\\u%04x", static_cast<unsigned int>(static_cast<unsigned char>(c)));
+				result += escaped;
+			}
+			else
+			{
+				result += c;
+			}
+		}
+	}
+	return result;
+}
+
+std::string reshade::runtime::offline_effect_status() const
+{
+	// Agents that edit FX source need the compiler's verdict after a reload, not only the export check.
+	if (is_loading()) return {};
+	std::string result = "[";
+	for (const effect &fx : _effects)
+	{
+		if (result.size() > 1) result += ',';
+		result += "{\"file\":\"" + offline_json_escape(fx.source_file.u8string()) + "\"";
+		result += ",\"compiled\":" + std::string(fx.compiled ? "true" : "false");
+		result += ",\"created\":" + std::string(fx.created ? "true" : "false");
+		result += ",\"skipped\":" + std::string(fx.skipped ? "true" : "false");
+		result += ",\"messages\":\"" + offline_json_escape(fx.errors) + "\"}";
+	}
+	return result + "]";
+}
+
 void reshade::runtime::load_textures(size_t effect_index)
 {
 	for (texture &tex : _textures)

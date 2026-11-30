@@ -82,6 +82,37 @@ Both tools read only the active session's effect directory and only shader files
 do not follow links inside that directory, and their output is capped. Shader code is
 often licensed: use it to understand behaviour, and do not reproduce it.
 
+## Fixing or extending an effect: edit, reload, measure
+
+Users may ask you to fix a bug in their FX or add something the author never planned for.
+You can do that on their machine, with their FX version and GPU, and prove the result:
+
+1. **Work on a copy.** Copy the effects folder (with its includes and textures) and open the
+   image with `open_input` pointing `effectDir` at the copy. Never change the user's originals
+   without asking. Keep a patch or diff of what you changed so the user can review or reapply
+   it.
+2. **Baseline.** `export_image` before editing, with the parameters you will test.
+3. **Edit** the copy with your own file tools, then `reload_effects(effectName)`. Read
+   `status` and `diagnostics`: an error has `location` `file:line:column` relative to the
+   effects folder, the same form `get_effect_source` uses. A new `.fx` file needs a full reload
+   (no `effectName`).
+4. **Look and measure.** `render_preview` shows the result. For numbers, `export_image` again
+   and run `compare_images(baseline, new)`: `identical` and `psnr: null` prove a revert or
+   refactor changed nothing; `channels`, `lumaMean` and `changedBounds` show what an edit did
+   and where. Pass `diffPath` for a heat map. `image_stats` measures a region, for example a
+   sky's luma.
+5. **Record** what you verified with `record_effect_note`, citing the lines you changed or the
+   comparison you ran. Notes on the edited file show as POSSIBLY STALE until re-checked.
+
+Reloading keeps parameter values, technique states and order. Undo history survives unless
+the edit added, removed or renamed parameters or techniques; the result tells you. While an
+effect fails to compile, exports refuse it, but its techniques stay requested and come back
+once it compiles. Add-on DLLs are not reloaded.
+
+Licenses still apply to modified shaders. Many FX packs, including commercial ones such as
+iMMERSE Pro and Ultimate, forbid redistribution: keep modified copies on the user's machine
+and give the user a patch, not the edited files, unless the license allows sharing.
+
 ## Effect notes: keep what you verified
 
 Verified findings outlive a conversation as effect notes. They are stored for this Windows

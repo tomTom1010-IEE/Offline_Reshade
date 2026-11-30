@@ -21,9 +21,10 @@ custom offline entry points in addition to the public ReShade API.
 | Preview bridge ABI | 3 | WinUI checks export before creating a panel |
 
 Additive offline exports that the host looks up by name are optional and do not
-change the offline DLL API version. Currently this is `ReShadeGetOfflineUniformDefault`,
-which supplies `list_state` uniform defaults. A renderer without the export omits the
-dependent field instead of failing. Additive response fields do not change the native
+change the offline DLL API version. Currently these are `ReShadeGetOfflineUniformDefault`,
+which supplies `list_state` uniform defaults, and `ReShadeGetOfflineEffectStatus`, which
+supplies `get_effect_status` compile results for `reload_effects`. A renderer without an
+export omits the dependent field or report instead of failing. Additive response fields do not change the native
 RPC version either; clients ignore fields they do not know.
 
 An incompatible renderer blocks rendering/export with an explicit error. An
