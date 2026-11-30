@@ -72,7 +72,7 @@ try {
     foreach ($name in @('OfflineReShadePrototype.exe', 'OfflineReShadePreviewBridge.dll', 'ReShade64.dll')) {
         Copy-Item -LiteralPath (Join-Path $repo "bin\x64\Release\$name") -Destination $stage
     }
-    foreach ($name in @('README.md', 'README.zh-CN.md', 'LICENSE.md', 'CHANGELOG.md', 'offlineReshadelogo.png')) { Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $stage }
+    foreach ($name in @('README.md', 'README.zh-CN.md', 'LICENSE', 'LICENSE.md', 'CHANGELOG.md', 'offlineReshadelogo.png')) { Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $stage }
     New-Item -ItemType Directory -Path (Join-Path $stage 'docs') | Out-Null
     Copy-Item -LiteralPath (Join-Path $repo 'docs\MCP.md') -Destination (Join-Path $stage 'docs')
     Copy-Item -LiteralPath (Join-Path $repo 'docs\AGENT_GUIDE.md') -Destination (Join-Path $stage 'docs')
