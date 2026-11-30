@@ -223,7 +223,9 @@ edge. The preview composition transform accounts for DPI independently of output
 | `listen_input`, `stop_listening` | Wait for game output; stop watching while retaining the current image |
 | `get_operation_status`, `cancel_operation` | Inspect structured activity and pending/applied input; cancel work |
 | `get_status` | Loading, dimensions, frame count and input generation |
-| `list_effects` | Paginated uniform metadata/current values and techniques |
+| `list_effects` | Paginated uniform metadata, current values and shader defaults; techniques with their annotations |
+| `search_effect_source`, `get_effect_source` | Search and read the shader sources of the session's effect directory (read-only, bounded) |
+| `get_effect_knowledge`, `record_effect_note`, `update_effect_note`, `delete_effect_note` | Read and maintain verified per-effect notes shared by every client |
 | `set_parameters` | Set uniforms using `effect.fx::uniform` IDs |
 | `set_technique`, `set_effects_enabled` | Change technique or global effect state |
 | `set_preview_comparison` | Compare original/processed preview without changing exported effects |
@@ -259,6 +261,97 @@ Items may use different presets, effect directories and dimensions. Each item's
 settings are frozen when the task starts; matching the current preset captures
 live unsaved FX edits. See [Frozen batch tasks](#frozen-batch-tasks-broker-7) for
 per-item results, saved-task recovery and context restoration.
+
+## FX knowledge for agents
+
+Metadata alone rarely explains how a shader uses a value. The server therefore also
+provides an agent guide, technique annotations, uniform defaults, shader source tools
+and shared effect notes. The server's MCP `instructions` summarize the workflow and
+point to the guide.
+
+**Agent guide.** The resource `offline-reshade://guide/agent` (`text/markdown`) is
+[AGENT_GUIDE.md](AGENT_GUIDE.md). It covers the isolate, preview and stack loop, depth
+conventions, ordering heuristics and known traps.
+
+**Technique annotations in `list_effects`.** Techniques report these fields, which are
+omitted when the annotation is absent:
+
+| Field | Source annotation | Meaning |
+| --- | --- | --- |
+| `label`, `ui_tooltip` | `ui_label`, `ui_tooltip` | Display text. Authors often state setup and order rules here. |
+| `hidden: true` | `hidden` | Hidden from ReShade's UI. |
+| `forceEnabled: true` | `enabled` | Enabled by the shader at load, regardless of the preset. |
+| `timeoutMs` | `timeout` | Disables itself after this many milliseconds of rendering. One-shot passes use it. |
+| `readOnly: true` | `nosave` | `set_technique` rejects it. |
+| `enabledInScreenshot: false` | `enabled_in_screenshot` | In-game screenshots skip it. Offline exports capture the rendered frame and include it. |
+
+**Uniform defaults in `list_effects`.** Uniforms report `defaultValue`, the shader
+initializer that `reset_parameter` restores, in the same shape as `value`. A
+renderer without the optional `ReShadeGetOfflineUniformDefault` export omits it.
+
+**Shader source tools.** `search_effect_source` and `get_effect_source` read the
+source when metadata does not explain a parameter: squared sliders, blend formulas,
+depth handling. They read only from the effect directory of the applied input, or of
+the input a listener is waiting for, in both independent and attached modes.
+
+- **`search_effect_source(pattern, effectName, regex, caseSensitive, contextLines, maxResults)`**
+  - Searches `.fx`, `.fxh`, `.addonfx`, `.h`, `.hlsl`, `.hlsli` and `.inc` files.
+  - The pattern is a literal by default. With `regex: true` it is a .NET regular
+    expression run by the linear-time engine, so backreferences and lookarounds are
+    not supported.
+  - `effectName` limits the search to that FX file and the headers it includes.
+    Includes are resolved approximately as ReShade does: the including file's directory
+    first, then the effect directory and its subdirectories.
+  - Results are `file:start-end` excerpts with numbered lines; `>` marks the matching
+    lines. At most 100 matching lines are returned.
+- **`get_effect_source(file, startLine, lineCount)`**
+  - Reads up to 400 numbered lines.
+  - `file` is a path relative to the effect directory, an absolute path inside it, or a
+    unique file name.
+- **Containment**
+  - Paths that resolve outside the effect directory are refused, as are non-shader
+    files and alternate data streams.
+  - Links, hidden entries and system entries inside the directory are not followed.
+  - Files over 4 MiB are skipped, and each result is capped at 32,000 characters.
+
+**Effect notes.** Agents record verified findings so later sessions and other MCP clients
+do not have to rediscover them. Each note has:
+- a kind: `semantics`, `ordering`, `tuning` or `warning`
+- a target: the whole effect, or a technique, uniform or preprocessor definition id
+- short text
+- 1–8 evidence items: `file:line` citations or descriptions of a render comparison
+- optional conditions
+- its author and MCP client
+- the fingerprint of the effect files it was verified against
+
+`record_effect_note` checks a note against the session's copy of the effect before
+storing it. It rejects:
+- unknown targets
+- citations of lines that do not exist
+- one-word evidence
+- evidence without a citation when this server has not rendered a preview or export
+  since the input was opened
+- text that repeats a long shader source line
+- more than 100 notes per effect
+
+The fingerprint covers the FX file and the headers it includes, by file name and
+content. Moving the effect folder keeps the fingerprint; editing any of those files
+changes it. `get_effect_knowledge` then shows the effect's notes as `POSSIBLY STALE`
+instead of hiding or deleting them. `update_effect_note` re-checks a note's citations
+and marks it verified against the current files. `delete_effect_note` removes it.
+`get_effect_knowledge` with no `effectName` lists the effects that have notes.
+
+**Storage.**
+- Notes are stored in `Documents\Offline ReShade\Knowledge`, one `<effect>.json` file per
+  effect.
+- Packaged applications do not redirect Documents the way they redirect `%LOCALAPPDATA%`.
+  An MCP server launched by a packaged client, such as the Claude desktop app, therefore
+  shares the store with every other client.
+- To use another folder, set `OFFLINE_RESHADE_KNOWLEDGE_DIR` or start the server with
+  `--knowledge-dir <directory>`.
+- Writes are atomic and serialized across processes.
+- A file that is invalid or written by a newer schema is reported and never overwritten.
+- You can edit or delete the JSON files by hand.
 
 ## Native CLI and diagnostics
 
@@ -374,4 +467,4 @@ as success. Legal black images remain successful exports with a warning.
 
 ## Verified Marty private actions
 
-`list_addon_services` now includes version-verified Marty private preset adapters when the installed DLL/FX pair matches the tested profile. Use the declared `invoke_addon_action` arguments for ReGrade+ `set_curve`, ReLight `set_light`, or LUT Manager `select_lut_from_preset`. These operate without ImGui and reconstruct internal GPU state by reloading effects. Private edits are outside FX undo/unsaved markers; save an explicit preset copy. See [the exact supported subset and remaining blockers](ADDON_SERVICES.md#installed-marty-support).
+`list_addon_services` now includes version-verified Marty private preset adapters when the installed DLL/FX pair matches the tested profile. Use the declared `invoke_addon_action` arguments for ReGrade+ `set_curve`, ReLight `set_light` and `select_light`, or LUT Manager `select_lut_from_preset`. These operate without ImGui and reconstruct internal GPU state by reloading effects; `select_light` only chooses which light ReLight's own editor changes and reloads just that effect. Private edits are outside FX undo/unsaved markers; save an explicit preset copy. See [the exact supported subset and remaining blockers](ADDON_SERVICES.md#installed-marty-support).
