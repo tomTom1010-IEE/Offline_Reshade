@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline ReShade — Showcase</title>
+<meta name="description" content="Offline ReShade 0.9.0: ReShade effects for captured color and depth, at full resolution, reproducible, and open to agents through MCP.">
+<meta name="theme-color" content="#06080b">
+<script>(function(){var l='en';try{var h=location.hash.slice(1);if(h==='zh'||h==='en'){l=h}else{var s=localStorage.getItem('ors-showcase-lang');if(s==='zh'||s==='en'){l=s}}}catch(e){}var r=document.documentElement;r.classList.add('js');r.setAttribute('data-lang',l);r.lang=l==='zh'?'zh-Hans':'en'})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>:root {
+  color-scheme: dark;
+  /* Visual system shared with the StudioMCP showcase (ground, hairlines, signal amber, state cyan, Archivo + IBM Plex),
+     re-laid out image-first: art plates, comparisons and a depth viewer carry each chapter; diagrams are gone. */
+  --ground: #06080b;
+  --lift: #0a0e13;
+  --panel: #0c1117;
+  --hair: #1b242e;
+  --hair-2: #2b3846;
+  --grid: rgba(127, 211, 247, .045);
+  --scrim: rgba(6, 8, 11, .62);
+  --bar-solid: rgba(6, 8, 11, .84);
+  --text: #edf1f5;
+  --soft: #a6b2be;
+  --dim: #6b7884;
+  --signal: #f5b25c;
+  --state: #7fd3f7;
+  --alert: #ff8f7d;
+  --f-display: "Archivo", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --f-text: "IBM Plex Sans", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", "Noto Sans SC", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --f-zh: "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  --max: 1320px;
+  --gutter: clamp(16px, 4.6vw, 64px);
+  --bar-h: 56px;
+  --space: clamp(84px, 11vw, 168px);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar-h) + 16px); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--ground); color: var(--text);
+  font-family: var(--f-text); font-size: 1.0625rem; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+:root[data-lang="zh"] body { font-size: 1rem; line-height: 1.85; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+::selection { background: var(--state); color: var(--ground); }
+
+:root:not([data-lang="zh"]) [lang="zh-Hans"] { display: none !important; }
+:root[data-lang="zh"] [lang="en"] { display: none !important; }
+:root[data-lang="zh"] :is(h2, h3, .hero-title, .story-text) { letter-spacing: 0; font-family: var(--f-zh); font-weight: 700; }
+
+.skip { position: absolute; left: 16px; top: -120px; z-index: 50; padding: 10px 14px; background: var(--text); color: var(--ground); font: 600 .9rem/1 var(--f-text); text-decoration: none; }
+.skip:focus { top: 12px; }
+.wrap { width: 100%; max-width: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px)) max(var(--gutter), env(safe-area-inset-right, 0px)); }
+.page { overflow-x: clip; }
+
+/* ---------------------------------------------------------------- top bar */
+.bar { position: fixed; inset: 0 0 auto; z-index: 30; background: linear-gradient(180deg, var(--scrim), transparent); border-bottom: 1px solid transparent; transition: background-color .35s ease, border-color .35s ease; }
+.bar.is-solid { background: var(--bar-solid); border-bottom-color: var(--hair); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.bar-in { height: var(--bar-h); display: flex; align-items: center; gap: 24px; }
+.bar-mark { display: inline-flex; align-items: baseline; gap: 10px; text-decoration: none; white-space: nowrap; font: 760 1.02rem/1 var(--f-display); font-stretch: 118%; letter-spacing: -.01em; }
+.bar-ver { font: 500 .64rem/1 var(--f-mono); letter-spacing: .12em; color: var(--soft); }
+.bar-script { display: flex; align-items: center; gap: 4px; margin-inline: auto; height: 20px; }
+.bs-seg { display: block; width: 22px; height: 6px; background: var(--seg); opacity: .6; transition: height .25s ease, opacity .25s ease; }
+.bs-seg:nth-child(1), .bs-seg:nth-child(6), .bs-seg:nth-child(8), .bs-seg:nth-child(11) { margin-right: 10px; }
+.bs-seg:hover, .bs-seg[aria-current="true"] { opacity: 1; height: 14px; }
+.bar-lang { display: flex; border: 1px solid var(--hair-2); }
+.bar-lang button { appearance: none; border: 0; margin: 0; cursor: pointer; padding: 7px 11px; background: transparent; color: var(--soft); font: 500 .72rem/1 var(--f-mono); letter-spacing: .1em; }
+.bar-lang .zh-btn { font-family: var(--f-zh); letter-spacing: .04em; }
+.bar-lang button[aria-pressed="true"] { background: var(--text); color: var(--ground); }
+
+/* ---------------------------------------------------------------- shared type */
+.eyebrow { display: flex; gap: 10px; align-items: baseline; margin-bottom: 22px; font: 500 .74rem/1 var(--f-mono); letter-spacing: .16em; }
+.eb-num { color: var(--signal); }
+.eb-of { color: var(--dim); }
+.eb-name { color: var(--text); }
+h2 { font: 760 clamp(2.6rem, 6.2vw, 6rem)/.96 var(--f-display); font-stretch: 108%; letter-spacing: -.035em; max-width: 15ch; text-wrap: balance; }
+:root[data-lang="zh"] h2 { font-size: clamp(2.2rem, 5vw, 4.6rem); line-height: 1.15; max-width: 14em; }
+.ch-head.wide h2 { max-width: 21ch; }
+:root[data-lang="zh"] .ch-head.wide h2 { max-width: 18em; }
+h3 { font: 700 1.25rem/1.25 var(--f-display); letter-spacing: -.01em; }
+.lead { margin-top: 26px; max-width: 46ch; color: var(--soft); font-size: clamp(1.06rem, 1.45vw, 1.3rem); line-height: 1.6; text-wrap: pretty; }
+:root[data-lang="zh"] .lead { max-width: 34em; line-height: 1.9; }
+.kicker { font: 500 .72rem/1 var(--f-mono); letter-spacing: .16em; color: var(--signal); margin-bottom: 16px; }
+.fine { margin-top: 22px; color: var(--dim); font-size: .92rem; line-height: 1.6; max-width: 68ch; }
+.cap { margin-top: 16px; color: var(--dim); font: 400 .8rem/1.6 var(--f-mono); letter-spacing: .02em; }
+:root[data-lang="zh"] .cap { font-family: var(--f-zh); font-size: .86rem; }
+
+.js .reveal { opacity: 0; transform: translateY(22px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.js .reveal.is-in { opacity: 1; transform: none; }
+
+/* ---------------------------------------------------------------- hero */
+.hero { position: relative; padding-bottom: clamp(60px, 8vw, 110px); }
+.hero-plate { position: relative; height: min(100svh, 56.25vw + 120px); min-height: 560px; overflow: hidden; }
+.hero-plate picture, .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-img { object-fit: cover; object-position: 50% 42%; animation: settle 2.8s var(--ease) both; }
+@keyframes settle { from { transform: scale(1.07); filter: brightness(.6); } to { transform: none; filter: none; } }
+.hero-plate::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 8, 11, .55) 0%, transparent 22%, transparent 48%, rgba(6, 8, 11, .7) 78%, var(--ground) 100%); pointer-events: none; }
+.plate-meta { position: absolute; z-index: 2; top: calc(var(--bar-h) + 26px); right: var(--gutter); display: grid; gap: 6px; text-align: right; font: 500 .7rem/1 var(--f-mono); letter-spacing: .14em; color: rgba(237, 241, 245, .82); }
+.hero-word { position: absolute; z-index: 2; left: 0; right: 0; bottom: clamp(10px, 2.4vw, 34px); }
+.hero-kicker { font: 500 .78rem/1 var(--f-mono); letter-spacing: .2em; color: var(--text); margin: 0 0 14px 4px; }
+.wordmark { font: 820 clamp(2.8rem, 10.4vw, 11.6rem)/.84 var(--f-display); font-stretch: 112%; letter-spacing: -.05em; color: var(--text); text-shadow: 0 10px 60px rgba(0, 0, 0, .45); white-space: nowrap; }
+.hero-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(32px, 6vw, 110px); margin-top: clamp(36px, 5vw, 72px); }
+.hero-title { font: 760 clamp(2.6rem, 5.6vw, 5.4rem)/.98 var(--f-display); font-stretch: 108%; letter-spacing: -.035em; }
+.hero-side { border-top: 1px solid var(--hair-2); }
+.verbs { display: grid; grid-template-columns: 1fr 1fr; }
+.verbs li { padding: 16px 0; border-bottom: 1px solid var(--hair-2); font: 700 1.2rem/1 var(--f-display); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; margin-top: 26px; }
+.fact dt { font: 500 .66rem/1 var(--f-mono); letter-spacing: .14em; color: var(--dim); margin-bottom: 6px; }
+.fact dd { font-size: .98rem; }
+
+.index { display: flex; gap: 10px; margin-top: clamp(64px, 8vw, 120px); }
+.ix-group { flex: var(--span) 1 0; min-width: 0; }
+.ix-label { font: 500 .66rem/1 var(--f-mono); letter-spacing: .16em; color: var(--dim); padding-bottom: 12px; border-bottom: 1px solid var(--hair-2); margin-bottom: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.ix-cell { display: block; text-decoration: none; }
+.ix-swatch { display: block; height: 92px; background: var(--seg); transition: transform .4s var(--ease), filter .4s; }
+.ix-cell:hover .ix-swatch { transform: translateY(-6px); filter: brightness(1.25); }
+.ix-num { display: block; margin-top: 12px; font: 500 .72rem/1 var(--f-mono); color: var(--dim); }
+.ix-name { display: block; margin-top: 8px; font-size: .9rem; line-height: 1.3; }
+
+/* ---------------------------------------------------------------- chapters */
+.ch { position: relative; padding: var(--space) 0; border-top: 1px solid var(--hair); }
+.grid-bg { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 48px 48px; background-position: center top; }
+.ch-head { margin-bottom: clamp(40px, 5vw, 72px); }
+.split-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: clamp(40px, 5vw, 72px); }
+.split-head .ch-head { margin-bottom: 0; }
+
+/* full-bleed art plates (illustrations) */
+.plate-ch { padding-top: 0; border-top: 0; }
+.art-plate { position: relative; min-height: min(96vh, 1040px); display: flex; align-items: flex-end; overflow: hidden; }
+.art-plate > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.art-right > img { object-position: 88% 50%; }
+.art-left > img { object-position: 30% 22%; }
+.art-plate::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.art-right::after { background: linear-gradient(90deg, rgba(6, 8, 11, .94) 0%, rgba(6, 8, 11, .72) 34%, rgba(6, 8, 11, 0) 62%), linear-gradient(180deg, var(--ground) 0%, transparent 16%, transparent 72%, var(--ground) 100%); }
+.art-left::after { background: linear-gradient(180deg, var(--ground) 0%, transparent 16%, rgba(6, 8, 11, .4) 40%, rgba(6, 8, 11, .9) 66%, var(--ground) 100%); }
+.art-close > img { object-position: 50% 58%; }
+.art-close::after { background: linear-gradient(180deg, var(--ground) 0%, transparent 16%, transparent 46%, rgba(6, 8, 11, .82) 78%, var(--ground) 100%); }
+.plate-meta-in { top: clamp(24px, 4vw, 48px); }
+.art-over { position: relative; z-index: 2; padding-bottom: clamp(40px, 6vw, 90px); }
+.art-over .ch-head { margin-bottom: 0; }
+.ai-chip { position: absolute; z-index: 3; top: clamp(24px, 4vw, 48px); right: var(--gutter); padding: 7px 10px; font: 500 .66rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--soft); background: rgba(6, 8, 11, .55); border: 1px solid var(--hair-2); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root[data-lang="zh"] .ai-chip { font-family: var(--f-zh); letter-spacing: .06em; }
+
+.pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 64px); margin-top: clamp(40px, 6vw, 84px); }
+.pillar { border-top: 1px solid var(--hair-2); padding-top: 22px; }
+.p-num { display: block; font: 300 3.6rem/1 var(--f-display); font-stretch: 80%; color: var(--signal); margin-bottom: 18px; }
+.pillar p { margin-top: 10px; color: var(--soft); }
+
+/* depth viewer */
+.spec { flex: 0 0 auto; text-align: right; }
+.spec dt { font: 500 .66rem/1 var(--f-mono); letter-spacing: .16em; color: var(--dim); margin-bottom: 8px; }
+.spec dd { font: 400 .86rem/1.5 var(--f-mono); color: var(--state); }
+.viewer { position: relative; }
+.v-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+.v-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .7s var(--ease), transform 1.4s var(--ease); transform: scale(1.015); }
+.v-stage img.is-on { opacity: 1; transform: none; }
+.v-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-top: 18px; }
+.v-tabs { display: flex; flex-wrap: wrap; border: 1px solid var(--hair-2); }
+.v-tabs button { appearance: none; border: 0; margin: 0; cursor: pointer; display: inline-flex; gap: 10px; align-items: baseline; padding: 12px 18px; background: transparent; color: var(--soft); font: 500 .95rem/1 var(--f-text); }
+.v-tabs button + button { border-left: 1px solid var(--hair-2); }
+.v-tabs button[aria-selected="true"] { background: var(--text); color: var(--ground); }
+.tab-num { font: 500 .66rem/1 var(--f-mono); opacity: .7; }
+.v-cap { display: none; color: var(--soft); max-width: 60ch; font-size: .95rem; }
+.v-cap.is-on { display: block; }
+
+/* comparison */
+.cmp { position: relative; }
+.cmp-stage { position: relative; overflow: hidden; background: #000; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cmp-stage:has(.cmp-range:focus-visible) { outline: 2px solid var(--signal); outline-offset: 3px; }
+.cmp-a, .cmp-b img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.cmp-b { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--pos)); }
+.cmp-line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: rgba(237, 241, 245, .9); box-shadow: 0 0 24px rgba(0, 0, 0, .5); pointer-events: none; }
+.cmp-knob { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 1.5px solid var(--text); background: rgba(6, 8, 11, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cmp-knob::before, .cmp-knob::after { content: ""; position: absolute; top: 50%; width: 0; height: 0; margin-top: -5px; border: 5px solid transparent; }
+.cmp-knob::before { left: 9px; border-right-color: var(--text); }
+.cmp-knob::after { right: 9px; border-left-color: var(--text); }
+.cmp-tag { position: absolute; top: 14px; padding: 6px 9px; font: 500 .68rem/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; background: rgba(6, 8, 11, .6); border: 1px solid rgba(237, 241, 245, .16); pointer-events: none; }
+:root[data-lang="zh"] .cmp-tag { font-family: var(--f-zh); letter-spacing: .04em; }
+.cmp-tag-a { left: 14px; }
+.cmp-tag-b { right: 14px; color: var(--signal); }
+.cmp-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+
+.detail { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); align-items: center; margin-top: clamp(64px, 8vw, 120px); }
+.detail-copy h3 { font-size: clamp(1.5rem, 2.4vw, 2.2rem); line-height: 1.1; }
+.detail-copy p:not(.kicker) { margin-top: 14px; color: var(--soft); }
+.mini { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 26px; }
+.mini dt { font: 500 .64rem/1 var(--f-mono); letter-spacing: .16em; color: var(--dim); margin-bottom: 6px; }
+.mini dd { font: 600 1.05rem/1.2 var(--f-text); }
+.mini.wide { margin-top: clamp(30px, 4vw, 56px); padding-top: 24px; border-top: 1px solid var(--hair); }
+
+/* proof */
+.proofs { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 90px); }
+.proof { border-top: 1px solid var(--hair-2); padding-top: 10px; }
+.zero { font: 820 clamp(9rem, 22vw, 20rem)/.86 var(--f-display); font-stretch: 112%; letter-spacing: -.06em; background: linear-gradient(180deg, var(--text) 30%, var(--state) 140%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.of { font: 500 .9rem/1 var(--f-mono); letter-spacing: .08em; color: var(--soft); margin: 4px 0 22px; }
+.proof p:last-child { color: var(--soft); max-width: 40ch; }
+.ticks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: clamp(56px, 7vw, 100px); }
+.ticks li { position: relative; padding-left: 28px; color: var(--soft); }
+.ticks li::before { content: ""; position: absolute; left: 0; top: .55em; width: 12px; height: 7px; border-left: 2px solid var(--signal); border-bottom: 2px solid var(--signal); transform: rotate(-45deg); }
+
+/* pipeline strip */
+.seg { display: flex; flex: 0 0 auto; border: 1px solid var(--hair-2); }
+.seg button { appearance: none; border: 0; margin: 0; cursor: pointer; padding: 11px 16px; background: transparent; color: var(--soft); font: 500 .9rem/1 var(--f-text); }
+.seg button + button { border-left: 1px solid var(--hair-2); }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--ground); }
+.strip { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 26px); }
+.frame-img { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+.frame-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .6s var(--ease), transform 1.6s var(--ease); }
+.frame:hover .frame-img img { transform: scale(1.02); }
+.strip[data-show="b"] .f-a { opacity: 0; }
+.strip[data-show="a"] .f-b { opacity: 0; }
+.frame figcaption { display: flex; align-items: baseline; gap: 14px; padding: 14px 0 6px; border-bottom: 1px solid var(--hair); }
+.f-num { font: 500 .7rem/1 var(--f-mono); color: var(--signal); }
+.f-name { font: 700 1.05rem/1.2 var(--f-display); }
+.f-fx { margin-left: auto; text-align: right; font: 400 .72rem/1.4 var(--f-mono); color: var(--dim); }
+
+/* relight */
+.relight { display: grid; grid-template-columns: minmax(0, 8.4fr) minmax(0, 2.6fr); gap: clamp(18px, 2.4vw, 32px); align-items: start; }
+.panel-shot { border: 1px solid var(--hair-2); background: #f4f4f6; }
+.panel-shot img { width: 100%; height: auto; }
+.panel-shot figcaption { padding: 12px 14px; background: var(--panel); color: var(--soft); font-size: .84rem; line-height: 1.5; border-top: 1px solid var(--hair-2); }
+
+/* the window */
+.windows { position: relative; aspect-ratio: 16 / 9.7; }
+.win { position: absolute; width: 74%; margin: 0; }
+.win img { width: 100%; border: 1px solid var(--hair-2); }
+.win figcaption { display: flex; gap: 12px; align-items: baseline; margin-bottom: 10px; font: 500 .7rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+:root[data-lang="zh"] .win figcaption { font-family: var(--f-zh); letter-spacing: .06em; }
+.win-ver { font: 600 .86rem/1 var(--f-mono); color: var(--soft); letter-spacing: .06em; }
+.win-old { left: 0; top: 0; z-index: 1; opacity: .5; filter: saturate(.45) brightness(.72); transition: opacity .45s, filter .45s, transform .7s var(--ease); cursor: zoom-in; }
+.win-old:hover, .win-old:focus-visible { opacity: 1; filter: none; z-index: 3; transform: translateY(-8px); }
+.win-new { right: 0; bottom: 0; z-index: 2; }
+.win-new img { box-shadow: 0 50px 140px rgba(0, 0, 0, .78), 0 0 0 1px rgba(237, 241, 245, .05); }
+.win-new .win-ver { color: var(--signal); }
+.principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 64px); margin-top: clamp(48px, 6vw, 84px); }
+.principle { border-top: 1px solid var(--hair-2); padding-top: 20px; }
+.principle h3 { font-size: 1.5rem; }
+.principle p { margin-top: 10px; color: var(--soft); }
+
+/* duo layouts: MCP and knowledge */
+.duo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 100px); align-items: center; }
+.duo-flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); }
+.duo-copy > .lead:first-child { margin-top: 0; margin-bottom: 36px; }
+.insp-stage { position: relative; padding: clamp(28px, 4.5vw, 64px); overflow: hidden; border: 1px solid var(--hair); }
+.insp-glow { position: absolute; inset: -12%; width: 124%; height: 124%; max-width: none; object-fit: cover; filter: blur(26px) brightness(.42) saturate(1.25); }
+.insp-stage .inspector { position: relative; }
+.duo-copy .ch-head { margin-bottom: 40px; }
+.duo-art { position: relative; }
+.duo-art img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; -webkit-mask-image: radial-gradient(120% 120% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(120% 120% at 50% 50%, #000 62%, transparent 100%); }
+.duo-art .ai-chip { top: 14px; right: 14px; }
+.measures li { position: relative; padding: 14px 0 14px 30px; border-top: 1px solid var(--hair); color: var(--soft); }
+.measures li::before { content: ""; position: absolute; left: 0; top: 1.45em; width: 16px; height: 2px; background: var(--state); }
+
+.inspector { background: #080c11; border: 1px solid var(--hair-2); box-shadow: 0 40px 120px rgba(0, 0, 0, .55), 0 0 0 1px rgba(127, 211, 247, .04) inset; }
+.insp-bar { display: flex; align-items: center; gap: 7px; padding: 12px 16px; border-bottom: 1px solid var(--hair); }
+.insp-bar span { width: 9px; height: 9px; border-radius: 50%; background: var(--hair-2); }
+.insp-bar p { margin-left: 10px; font: 500 .7rem/1 var(--f-mono); letter-spacing: .1em; color: var(--dim); }
+.insp-body { padding: 20px 22px 26px; font: 400 clamp(.74rem, 1vw, .86rem)/1.75 var(--f-mono); overflow-x: auto; }
+.ln { white-space: nowrap; }
+.ln.cmd { margin-top: 14px; color: var(--soft); }
+.ln.cmd:first-child { margin-top: 0; }
+.ln .pr { color: var(--signal); margin-right: 10px; }
+.ln.cmd .k { color: var(--text); }
+.ln.tech { padding-left: 22px; color: var(--state); }
+.ln.kv, .ln.err { padding-left: 44px; display: flex; gap: 16px; }
+.ln .key { color: var(--dim); min-width: 4.5em; }
+.ln .s { color: var(--signal); }
+.ln.err .key { color: var(--alert); }
+.ln.err .s { color: #ffd2c9; }
+.caught li { display: grid; grid-template-columns: 40px 1fr; padding: 14px 0; border-top: 1px solid var(--hair); color: var(--soft); }
+.c-num { font: 500 .74rem/2 var(--f-mono); color: var(--signal); }
+
+/* closed loop */
+.loop { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: clamp(52px, 7vw, 100px); padding-top: 40px; }
+.loop::before { content: ""; position: absolute; left: 8.3%; right: 8.3%; top: 88px; height: 1px; background: linear-gradient(90deg, var(--state), var(--signal)); opacity: .55; }
+.loop::after { content: ""; position: absolute; left: 8.3%; right: 8.3%; top: 0; height: 88px; border: 1px dashed rgba(245, 178, 92, .55); border-bottom: 0; border-radius: 64px 64px 0 0; pointer-events: none; }
+.step { position: relative; z-index: 1; display: grid; justify-items: center; text-align: center; gap: 10px; }
+.lens { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: var(--ground); border: 1px solid var(--hair-2); box-shadow: 0 0 0 8px var(--ground); font: 600 1.9rem/1 var(--f-display); color: var(--text); }
+.lens img { width: 100%; height: 100%; object-fit: cover; }
+.step:nth-child(5) .lens { color: var(--signal); }
+.step:nth-child(6) .lens { color: var(--state); }
+.s-num { font: 500 .66rem/1 var(--f-mono); color: var(--dim); margin-top: 6px; }
+.s-name { font: 600 1rem/1.25 var(--f-text); }
+.story { max-width: 920px; margin-top: clamp(40px, 6vw, 80px); padding-top: 34px; border-top: 1px solid var(--hair-2); }
+.story-text { font: 600 clamp(1.35rem, 2.4vw, 2.1rem)/1.35 var(--f-display); letter-spacing: -.01em; text-wrap: pretty; }
+:root[data-lang="zh"] .story-text { line-height: 1.6; }
+
+/* start */
+.start { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px); }
+.start-step { border-top: 1px solid var(--hair-2); padding-top: 22px; }
+.st-num { display: block; font: 300 3.2rem/1 var(--f-display); font-stretch: 80%; color: var(--state); margin-bottom: 18px; }
+.start-step p { margin-top: 10px; color: var(--soft); }
+.links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(44px, 6vw, 80px); }
+.link { display: inline-flex; gap: 10px; align-items: center; padding: 14px 18px; border: 1px solid var(--hair-2); text-decoration: none; font-weight: 500; transition: background-color .25s, color .25s, border-color .25s; }
+.link:hover { background: var(--text); color: var(--ground); border-color: var(--text); }
+
+/* credits */
+.table-wrap { overflow-x: auto; }
+.credits { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.credits th, .credits td { text-align: left; vertical-align: top; padding: 16px 18px 16px 0; border-top: 1px solid var(--hair); }
+.credits thead th { font: 500 .66rem/1 var(--f-mono); letter-spacing: .16em; color: var(--dim); text-transform: uppercase; border-top: 0; padding-bottom: 12px; }
+.credits tbody th { font-weight: 600; width: 24%; }
+.credits td { color: var(--soft); }
+.credits td:last-child { width: 28%; }
+
+.foot { border-top: 1px solid var(--hair); padding: 28px 0 40px; }
+.foot-in { display: flex; flex-wrap: wrap; gap: 18px 30px; align-items: baseline; }
+.foot-mark { font: 760 1.05rem/1 var(--f-display); font-stretch: 118%; }
+.foot-meta, .foot-url { font: 500 .7rem/1 var(--f-mono); letter-spacing: .12em; color: var(--dim); }
+.foot-url { margin-left: auto; text-decoration: none; }
+
+/* ---------------------------------------------------------------- responsive */
+@media (max-width: 1100px) {
+  .bar-script { display: none; }
+  .bar-lang { margin-left: auto; }
+  .relight { grid-template-columns: 1fr; }
+  .panel-shot { max-width: 360px; }
+  .start { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 860px) {
+  .hero-body, .duo, .detail { grid-template-columns: 1fr; }
+  .index { flex-wrap: wrap; }
+  .ix-group { flex: 1 1 100%; }
+  .split-head { flex-direction: column; align-items: flex-start; }
+  .spec { text-align: left; }
+  .pillars, .principles, .ticks, .proofs { grid-template-columns: 1fr; }
+  .strip { grid-template-columns: 1fr; }
+  .art-plate { min-height: 88vh; }
+  .art-right::after { background: linear-gradient(180deg, var(--ground) 0%, transparent 20%, rgba(6, 8, 11, .25) 45%, rgba(6, 8, 11, .92) 76%, var(--ground) 100%); }
+  .loop { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 34px; padding-top: 0; }
+  .windows { aspect-ratio: auto; display: grid; gap: 28px; }
+  .win { position: static; width: 100%; }
+  .win-old { opacity: .8; }
+  .duo-flip { grid-template-columns: 1fr; }
+  .loop::before, .loop::after { display: none; }
+  .credits tbody th { width: auto; }
+}
+@media (max-width: 560px) {
+  .index { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 10px; }
+  .ix-group, .ix-row { display: contents; }
+  .ix-label { display: none; }
+  .ix-swatch { height: 40px; }
+  .ix-name { font-size: .8rem; }
+  .v-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .v-tabs button:nth-child(3) { border-left: 0; }
+  .v-tabs button:nth-child(n + 3) { border-top: 1px solid var(--hair-2); }
+  .insp-stage { padding: 14px; }
+  .ln { white-space: normal; overflow-wrap: anywhere; }
+  .ln.kv, .ln.err { display: block; padding-left: 22px; }
+  .ln .key { display: inline-block; margin-right: 10px; }
+  .credits thead { display: none; }
+  .credits tr { display: block; padding: 14px 0; border-top: 1px solid var(--hair); }
+  .credits th, .credits td { display: block; border: 0; padding: 2px 0; width: auto !important; }
+  .bar-ver { display: none; }
+  .plate-meta { display: none; }
+  .hero-plate { min-height: 520px; height: 82svh; }
+  .wordmark { font-size: clamp(2.6rem, 14.5vw, 4rem); white-space: normal; line-height: .9; }
+  .start { grid-template-columns: 1fr; }
+  .f-fx { display: none; }
+  .lens { width: 76px; height: 76px; font-size: 1.5rem; }
+  .cmp-tag { top: 8px; font-size: .6rem; }
+  .cmp-tag-a { left: 8px; } .cmp-tag-b { right: 8px; }
+  .foot-url { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero-img { animation: none; }
+  .js .reveal { opacity: 1; transform: none; transition: none; }
+  .v-stage img, .frame-img img { transition: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#ch-02"><span lang="en">Skip to content</span><span lang="zh-Hans">跳到正文</span></a>
+<header class="bar" data-bar><div class="wrap bar-in">
+  <a class="bar-mark" href="#ch-01">Offline ReShade <span class="bar-ver">0.9.0 · SHOWCASE</span></a>
+  <nav class="bar-script" aria-label="Chapters"><a class="bs-seg" href="#ch-01" style="--seg:linear-gradient(90deg,#351e13 0.0% 50.0%,#50311c 50.0% 100.0%)" aria-label="01 After the frame"></a><a class="bs-seg" href="#ch-02" style="--seg:linear-gradient(90deg,#252b2b 0.0% 50.0%,#1d3a4a 50.0% 100.0%)" aria-label="02 The shift"></a><a class="bs-seg" href="#ch-03" style="--seg:linear-gradient(90deg,#57615f 0.0% 25.0%,#5e7d87 25.0% 50.0%,#d8dcdc 50.0% 75.0%,#5d6765 75.0% 100.0%)" aria-label="03 Depth"></a><a class="bs-seg" href="#ch-04" style="--seg:linear-gradient(90deg,#351e13 0.0% 50.0%,#50311c 50.0% 100.0%)" aria-label="04 Full quality"></a><a class="bs-seg" href="#ch-05" style="--seg:linear-gradient(90deg,#10161d 0.0% 50.0%,#1d2731 50.0% 100.0%)" aria-label="05 Proof"></a><a class="bs-seg" href="#ch-06" style="--seg:linear-gradient(90deg,#56615f 0.0% 25.0%,#393d3c 25.0% 50.0%,#393040 50.0% 75.0%,#351e13 75.0% 100.0%)" aria-label="06 Pipeline"></a><a class="bs-seg" href="#ch-07" style="--seg:linear-gradient(90deg,#333442 0.0% 50.0%,#393040 50.0% 100.0%)" aria-label="07 Relight"></a><a class="bs-seg" href="#ch-08" style="--seg:linear-gradient(90deg,#c9c8cf 0.0% 50.0%,#6b6872 50.0% 100.0%)" aria-label="08 The window"></a><a class="bs-seg" href="#ch-09" style="--seg:linear-gradient(90deg,#372e23 0.0% 50.0%,#1c3542 50.0% 100.0%)" aria-label="09 Two hands"></a><a class="bs-seg" href="#ch-10" style="--seg:linear-gradient(90deg,#10161d 0.0% 50.0%,#2a2117 50.0% 100.0%)" aria-label="10 Knowledge"></a><a class="bs-seg" href="#ch-11" style="--seg:linear-gradient(90deg,#302c24 0.0% 50.0%,#163038 50.0% 100.0%)" aria-label="11 Your fix"></a><a class="bs-seg" href="#ch-12" style="--seg:linear-gradient(90deg,#10161d 0.0% 50.0%,#1d2731 50.0% 100.0%)" aria-label="12 Start"></a><a class="bs-seg" href="#ch-13" style="--seg:linear-gradient(90deg,#10161d 0.0% 50.0%,#1d2731 50.0% 100.0%)" aria-label="13 Credits"></a></nav>
+  <div class="bar-lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="zh" class="zh-btn" aria-pressed="false">中文</button></div>
+</div></header>
+<main class="page">
+<section class="hero" id="ch-01" data-ch="01">
+  <div class="hero-plate">
+    <picture><source media="(max-width: 760px)" srcset="assets/hero-1280.jpg"><img class="hero-img" src="assets/hero-2560.jpg" alt="Rainline street at night after Offline ReShade: warm lights inside the gallery glow on the wet road" fetchpriority="high"></picture>
+    <p class="plate-meta"><span>RAINLINE · <span lang="en">RAINY NIGHT</span><span lang="zh-Hans">雨夜</span> · 3840 × 2160</span><span><span lang="en">OFFLINE RESHADE EXPORT · iMMERSE</span><span lang="zh-Hans">OFFLINE RESHADE 导出 · iMMERSE</span></span></p>
+    <div class="wrap hero-word">
+      <p class="hero-kicker"><span lang="en">POST-PROCESSING FOR CAPTURED FRAMES</span><span lang="zh-Hans">为截下的画面做后期</span></p>
+      <h1 class="wordmark">Offline ReShade</h1>
+    </div>
+  </div>
+  <div class="wrap hero-body">
+    <div class="hero-copy reveal">
+      <h2 class="hero-title"><span lang="en">After the frame.</span><span lang="zh-Hans">画面定格之后。</span></h2>
+      <p class="lead"><span lang="en">Apply ReShade effects to a captured color image and its depth, at full resolution — reproducible, ready for batches, and open to an agent working in the same session.</span><span lang="zh-Hans">把 ReShade 效果用在截下的颜色图与深度上：全分辨率、可复现、能批量，还能让 agent 在同一个会话里和你一起调。</span></p>
+    </div>
+    <aside class="hero-side reveal">
+      <ul class="verbs"><li><span lang="en">Capture</span><span lang="zh-Hans">截取</span></li><li><span lang="en">Relight</span><span lang="zh-Hans">补光</span></li><li><span lang="en">Verify</span><span lang="zh-Hans">验证</span></li><li><span lang="en">Automate</span><span lang="zh-Hans">自动化</span></li></ul>
+      <dl class="facts">
+        <div class="fact"><dt><span lang="en">RELEASE</span><span lang="zh-Hans">版本</span></dt><dd>Offline ReShade 0.9.0</dd></div>
+        <div class="fact"><dt><span lang="en">RUNTIME</span><span lang="zh-Hans">运行时</span></dt><dd>ReShade 6.7.3</dd></div>
+        <div class="fact"><dt><span lang="en">INPUT</span><span lang="zh-Hans">输入</span></dt><dd><span lang="en">KK / KKS color + depth</span><span lang="zh-Hans">KK / KKS 颜色 + 深度</span></dd></div>
+        <div class="fact"><dt><span lang="en">LICENSE</span><span lang="zh-Hans">许可</span></dt><dd>AGPL-3.0</dd></div>
+      </dl>
+      <p class="fine"><span lang="en">Every render on this page is an unretouched Offline ReShade export of a real Koikatsu Sunshine capture.</span><span lang="zh-Hans">本页所有渲染都是对真实 Koikatsu Sunshine 截图的 Offline ReShade 导出，未经修图。</span></p>
+    </aside>
+  </div>
+  <nav class="wrap index reveal" aria-label="Chapters"><div class="ix-group" style="--span:1"><p class="ix-label"><span lang="en">OPENING</span><span lang="zh-Hans">开篇</span></p><div class="ix-row"><a class="ix-cell" href="#ch-01" style="--seg:linear-gradient(90deg,#351e13 0.0% 50.0%,#50311c 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">01</span><span class="ix-name"><span lang="en">After the frame</span><span lang="zh-Hans">帧之后</span></span></a></div></div><div class="ix-group" style="--span:5"><p class="ix-label"><span lang="en">WHY OFFLINE</span><span lang="zh-Hans">为什么离线</span></p><div class="ix-row"><a class="ix-cell" href="#ch-02" style="--seg:linear-gradient(90deg,#252b2b 0.0% 50.0%,#1d3a4a 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">02</span><span class="ix-name"><span lang="en">The shift</span><span lang="zh-Hans">转变</span></span></a><a class="ix-cell" href="#ch-03" style="--seg:linear-gradient(90deg,#57615f 0.0% 25.0%,#5e7d87 25.0% 50.0%,#d8dcdc 50.0% 75.0%,#5d6765 75.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">03</span><span class="ix-name"><span lang="en">Depth</span><span lang="zh-Hans">深度</span></span></a><a class="ix-cell" href="#ch-04" style="--seg:linear-gradient(90deg,#351e13 0.0% 50.0%,#50311c 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">04</span><span class="ix-name"><span lang="en">Full quality</span><span lang="zh-Hans">全质量</span></span></a><a class="ix-cell" href="#ch-05" style="--seg:linear-gradient(90deg,#10161d 0.0% 50.0%,#1d2731 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">05</span><span class="ix-name"><span lang="en">Proof</span><span lang="zh-Hans">证据</span></span></a><a class="ix-cell" href="#ch-06" style="--seg:linear-gradient(90deg,#56615f 0.0% 25.0%,#393d3c 25.0% 50.0%,#393040 50.0% 75.0%,#351e13 75.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">06</span><span class="ix-name"><span lang="en">Pipeline</span><span lang="zh-Hans">流水线</span></span></a></div></div><div class="ix-group" style="--span:2"><p class="ix-label"><span lang="en">THE PRODUCT</span><span lang="zh-Hans">产品</span></p><div class="ix-row"><a class="ix-cell" href="#ch-07" style="--seg:linear-gradient(90deg,#333442 0.0% 50.0%,#393040 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">07</span><span class="ix-name"><span lang="en">Relight</span><span lang="zh-Hans">补光</span></span></a><a class="ix-cell" href="#ch-08" style="--seg:linear-gradient(90deg,#c9c8cf 0.0% 50.0%,#6b6872 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">08</span><span class="ix-name"><span lang="en">The window</span><span lang="zh-Hans">界面</span></span></a></div></div><div class="ix-group" style="--span:3"><p class="ix-label"><span lang="en">AGENTS</span><span lang="zh-Hans">Agent</span></p><div class="ix-row"><a class="ix-cell" href="#ch-09" style="--seg:linear-gradient(90deg,#372e23 0.0% 50.0%,#1c3542 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">09</span><span class="ix-name"><span lang="en">Two hands</span><span lang="zh-Hans">协作</span></span></a><a class="ix-cell" href="#ch-10" style="--seg:linear-gradient(90deg,#10161d 0.0% 50.0%,#2a2117 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">10</span><span class="ix-name"><span lang="en">Knowledge</span><span lang="zh-Hans">知识</span></span></a><a class="ix-cell" href="#ch-11" style="--seg:linear-gradient(90deg,#302c24 0.0% 50.0%,#163038 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">11</span><span class="ix-name"><span lang="en">Your fix</span><span lang="zh-Hans">你的修改</span></span></a></div></div><div class="ix-group" style="--span:2"><p class="ix-label"><span lang="en">START</span><span lang="zh-Hans">开始</span></p><div class="ix-row"><a class="ix-cell" href="#ch-12" style="--seg:linear-gradient(90deg,#10161d 0.0% 50.0%,#1d2731 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">12</span><span class="ix-name"><span lang="en">Start</span><span lang="zh-Hans">开始</span></span></a><a class="ix-cell" href="#ch-13" style="--seg:linear-gradient(90deg,#10161d 0.0% 50.0%,#1d2731 50.0% 100.0%)"><span class="ix-swatch"></span><span class="ix-num">13</span><span class="ix-name"><span lang="en">Credits</span><span lang="zh-Hans">取之有道</span></span></a></div></div></nav>
+</section>
+<section class="ch plate-ch" id="ch-02" data-ch="02">
+  <div class="art-plate art-right">
+    <img src="assets/art-frame.jpg" alt="Concept illustration: a rainy street frame lifts out of a game world beside a cyan depth layer" loading="lazy">
+    <span class="ai-chip"><span lang="en">Illustration · AI-generated</span><span lang="zh-Hans">插画 · AI 生成</span></span>
+    <div class="wrap art-over"><header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">02</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">THE SHIFT</span><span class="eb-name" lang="zh-Hans">转变</span></p><h2><span lang="en">Take the frame out of the game.</span><span lang="zh-Hans">把画面从游戏里拿出来。</span></h2><p class="lead"><span lang="en">Real-time ReShade lives inside a running game: it shares the frame budget and has to find whatever buffers the game exposes. Offline ReShade starts from files instead.</span><span lang="zh-Hans">实时 ReShade 活在运行中的游戏里：和游戏分享每一帧的时间，还得自己去找游戏暴露出来的缓冲区。Offline ReShade 从文件开始。</span></p></header></div>
+  </div>
+  <div class="wrap pillars"><div class="pillar reveal"><span class="p-num">01</span><h3><span lang="en">Input is data</span><span lang="zh-Hans">输入就是数据</span></h3><p><span lang="en">The game-side plugin exports a color PNG and a depth file. Nothing is injected into the game.</span><span lang="zh-Hans">游戏端插件导出一张颜色 PNG 和一个深度文件，不往游戏里注入任何东西。</span></p></div><div class="pillar reveal"><span class="p-num">02</span><h3><span lang="en">No frame budget</span><span lang="zh-Hans">没有帧预算</span></h3><p><span lang="en">Heavy effects take as long as they need, at the capture's full resolution.</span><span lang="zh-Hans">重效果想算多久就算多久，按截图的全分辨率来。</span></p></div><div class="pillar reveal"><span class="p-num">03</span><h3><span lang="en">Same pixels, every time</span><span lang="zh-Hans">每次都是同样的像素</span></h3><p><span lang="en">The same input and settings give the same image — and you can check it.</span><span lang="zh-Hans">同样的输入和参数得到同样的图，而且可以核对。</span></p></div></div>
+</section>
+<section class="ch" id="ch-03" data-ch="03">
+  <div class="wrap">
+    <div class="split-head"><header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">03</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">DEPTH</span><span class="eb-name" lang="zh-Hans">深度</span></p><h2><span lang="en">Depth is declared, not guessed.</span><span lang="zh-Hans">深度靠声明，不靠猜。</span></h2><p class="lead"><span lang="en">In a game, ReShade has to find the depth buffer, and MSAA, UI drawn into depth or a wrong reversed-Z guess break every depth effect. Here the capture states its own format, so occlusion, focus and ray tracing line up with the picture.</span><span lang="zh-Hans">在游戏里，ReShade 得自己去找深度缓冲；MSAA、画进深度的 UI、猜错的反向 Z，都会让依赖深度的效果失效。离线时，截图自己声明格式，遮蔽、对焦和光线追踪都与画面严丝合缝。</span></p></header>
+      <dl class="spec reveal"><dt><span lang="en">DEPTH FILE</span><span lang="zh-Hans">深度文件</span></dt><dd>rfloat32 · <span lang="en">reversed Z</span><span lang="zh-Hans">反向 Z</span> · <span lang="en">far plane 1000</span><span lang="zh-Hans">远平面 1000</span> · <span lang="en">rows bottom to top</span><span lang="zh-Hans">行序自下而上</span></dd></dl>
+    </div>
+    <div class="viewer reveal" data-viewer>
+      <div class="v-stage"><img data-i="0" class="" src="assets/depth-color-1920.jpg" alt="" loading="lazy" decoding="async"><img data-i="1" class="is-on" src="assets/depth-map-1920.jpg" alt="" loading="lazy" decoding="async"><img data-i="2" class="" src="assets/depth-ao-1920.jpg" alt="" loading="lazy" decoding="async"><img data-i="3" class="" src="assets/depth-dof-1920.jpg" alt="" loading="lazy" decoding="async"></div>
+      <div class="v-bar"><div class="v-tabs" role="tablist" aria-label="Depth views"><button type="button" role="tab" data-i="0" aria-selected="false"><span class="tab-num">01</span><span lang="en">Capture</span><span lang="zh-Hans">截图</span></button><button type="button" role="tab" data-i="1" aria-selected="true"><span class="tab-num">02</span><span lang="en">Depth</span><span lang="zh-Hans">深度</span></button><button type="button" role="tab" data-i="2" aria-selected="false"><span class="tab-num">03</span><span lang="en">Occlusion</span><span lang="zh-Hans">遮蔽</span></button><button type="button" role="tab" data-i="3" aria-selected="false"><span class="tab-num">04</span><span lang="en">Focus</span><span lang="zh-Hans">对焦</span></button></div><p class="v-cap" data-i="0"><span lang="en">The color frame as the game exported it.</span><span lang="zh-Hans">游戏导出的颜色帧。</span></p><p class="v-cap is-on" data-i="1"><span lang="en">The capture's own depth file on a log-distance scale, drawn with iso-distance contours.</span><span lang="zh-Hans">截图自带的深度文件：按距离取对数着色，并画出等距线。</span></p><p class="v-cap" data-i="2"><span lang="en">MXAO's raw ambient occlusion, computed from that depth.</span><span lang="zh-Hans">由这份深度算出的 MXAO 原始环境光遮蔽。</span></p><p class="v-cap" data-i="3"><span lang="en">Depth of field on the sculpture: the agent read the depth under it and set the focus plane.</span><span lang="zh-Hans">对焦在雕塑上的景深：agent 读取雕塑处的深度，设定焦平面。</span></p></div>
+    </div>
+  </div>
+</section>
+<section class="ch" id="ch-04" data-ch="04">
+  <div class="wrap">
+    <header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">04</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">FULL QUALITY</span><span class="eb-name" lang="zh-Hans">全质量</span></p><h2><span lang="en">Give heavy effects the time they need.</span><span lang="zh-Hans">让重效果算足时间。</span></h2><p class="lead"><span lang="en">Path-traced lights, ray-traced reflections and wide bloom would fight a game for every millisecond. Offline, they render at 3840 × 2160 and settle over warm-up frames before anything is written.</span><span lang="zh-Hans">路径追踪的灯光、光线追踪的反射、大范围泛光，放在游戏里每一毫秒都得争。离线时，它们以 3840 × 2160 渲染，先跑完预热帧再写出结果。</span></p></header>
+    <div class="reveal"><figure class="cmp " data-compare style="--pos:42%"><div class="cmp-stage" style="aspect-ratio:16 / 9"><img class="cmp-a" src="assets/night-original-1920.jpg" alt="" loading="lazy" decoding="async"><div class="cmp-b"><img src="assets/night-ors-1920.jpg" alt="" loading="lazy" decoding="async"></div><div class="cmp-line" aria-hidden="true"><span class="cmp-knob"></span></div><span class="cmp-tag cmp-tag-a"><span lang="en">Capture</span><span lang="zh-Hans">截图</span></span><span class="cmp-tag cmp-tag-b"><span lang="en">Offline ReShade</span><span lang="zh-Hans">Offline ReShade</span></span><input class="cmp-range" id="cmp-night" type="range" min="0" max="100" value="42" step="0.1" aria-label="Drag to compare the capture and the Offline ReShade export"></div></figure></div>
+    <p class="cap"><span lang="en">Rainline · rainy night. Launchpad, RTGI Specular, ReLight (4 lights), Solaris, ReGrade and Film Grain. Drag the divider.</span><span lang="zh-Hans">Rainline · 雨夜。Launchpad、RTGI Specular、ReLight（4 盏灯）、Solaris、ReGrade、Film Grain。拖动分隔线对照。</span></p>
+    <div class="detail reveal">
+      <div class="detail-copy">
+        <p class="kicker"><span lang="en">1 : 1 DETAIL</span><span lang="zh-Hans">1 : 1 局部</span></p>
+        <h3><span lang="en">The wet road, at full resolution.</span><span lang="zh-Hans">全分辨率下的湿路面。</span></h3>
+        <p><span lang="en">A 1280 × 720 crop of the 3840 × 2160 export, unscaled: the new lights now pool on the asphalt and in the puddle.</span><span lang="zh-Hans">3840 × 2160 导出中未缩放的 1280 × 720 局部：新灯光落在柏油路和水洼里。</span></p>
+        <dl class="mini">
+          <div><dt><span lang="en">EXPORT</span><span lang="zh-Hans">导出</span></dt><dd>3840 × 2160</dd></div>
+          <div><dt><span lang="en">WARM-UP</span><span lang="zh-Hans">预热</span></dt><dd><span lang="en">90 frames</span><span lang="zh-Hans">90 帧</span></dd></div>
+          <div><dt><span lang="en">PREVIEW</span><span lang="zh-Hans">预览</span></dt><dd><span lang="en">scaled</span><span lang="zh-Hans">缩放显示</span></dd></div>
+        </dl>
+      </div>
+      <figure class="cmp cmp-crop" data-compare style="--pos:50%"><div class="cmp-stage" style="aspect-ratio:16 / 9"><img class="cmp-a" src="assets/night-crop-original.jpg" alt="" loading="lazy" decoding="async"><div class="cmp-b"><img src="assets/night-crop-ors.jpg" alt="" loading="lazy" decoding="async"></div><div class="cmp-line" aria-hidden="true"><span class="cmp-knob"></span></div><span class="cmp-tag cmp-tag-a"><span lang="en">Capture</span><span lang="zh-Hans">截图</span></span><span class="cmp-tag cmp-tag-b"><span lang="en">Export</span><span lang="zh-Hans">导出</span></span><input class="cmp-range" id="cmp-crop" type="range" min="0" max="100" value="50" step="0.1" aria-label="Drag to compare a 1:1 crop"></div></figure>
+    </div>
+  </div>
+</section>
+<section class="ch grid-bg" id="ch-05" data-ch="05">
+  <div class="wrap">
+    <header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">05</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">PROOF</span><span class="eb-name" lang="zh-Hans">证据</span></p><h2><span lang="en">The result is checkable.</span><span lang="zh-Hans">结果可以核对。</span></h2><p class="lead"><span lang="en">Offline means you can compare pixels instead of trusting a screenshot. Both checks below ran on 3840 × 2160 exports of the Rainline captures.</span><span lang="zh-Hans">离线意味着可以逐像素比较，而不是凭一张截图相信。下面两项核对都在 Rainline 的 3840 × 2160 导出上完成。</span></p></header>
+    <div class="proofs">
+      <div class="proof reveal"><p class="zero">0</p><p class="of">/ 8,294,400 <span lang="en">pixels</span><span lang="zh-Hans">像素</span></p>
+        <p><span lang="en">differ between an export with effects off and the source capture. Nothing is added on the way through.</span><span lang="zh-Hans">关闭效果后的导出与原始截图逐像素相同：管线本身不改动画面。</span></p></div>
+      <div class="proof reveal"><p class="zero">0</p><p class="of">/ 8,294,400 <span lang="en">pixels</span><span lang="zh-Hans">像素</span></p>
+        <p><span lang="en">differ between two exports of the same look. Settings in, the same image out.</span><span lang="zh-Hans">同一套效果导出两次，逐像素相同：参数一样，画面就一样。</span></p></div>
+    </div>
+    <ul class="ticks reveal">
+      <li><span lang="en">A private working preset: saving writes only to the file you chose.</span><span lang="zh-Hans">私有的工作预设：保存只写到你选定的文件。</span></li>
+      <li><span lang="en">One undo history for the app and agents.</span><span lang="zh-Hans">应用与 agent 共用一份撤销历史。</span></li>
+      <li><span lang="en">The renderer runs in its own process and recovers without losing edits.</span><span lang="zh-Hans">渲染端是独立进程，恢复时不丢编辑。</span></li>
+    </ul>
+  </div>
+</section>
+<section class="ch" id="ch-06" data-ch="06">
+  <div class="wrap">
+    <div class="split-head"><header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">06</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">PIPELINE</span><span class="eb-name" lang="zh-Hans">流水线</span></p><h2><span lang="en">A look becomes a pipeline.</span><span lang="zh-Hans">风格变成流水线。</span></h2><p class="lead"><span lang="en">Batch a gallery, listen for the game's next export, or let a job pick up again after a restart. One family of settings carries across every frame.</span><span lang="zh-Hans">批处理整个图库、监听游戏的下一次导出、重启后继续未完成的任务。同一族参数贯穿每一帧。</span></p></header>
+      <div class="seg reveal" data-strip-toggle role="group" aria-label="Show">
+        <button type="button" data-show="b" aria-pressed="true">Offline ReShade</button><button type="button" data-show="a" aria-pressed="false"><span lang="en">Captures</span><span lang="zh-Hans">原图</span></button>
+      </div>
+    </div>
+    <div class="strip" data-strip data-show="b"><figure class="frame reveal"><div class="frame-img"><img class="f-a" src="assets/sunny-original-1280.jpg" alt="" loading="lazy"><img class="f-b" src="assets/sunny-ors-1280.jpg" alt="" loading="lazy"></div>
+      <figcaption><span class="f-num">01</span><span class="f-name"><span lang="en">Sunny day</span><span lang="zh-Hans">晴天</span></span><span class="f-fx">RTGI · Solaris · ReGrade</span></figcaption></figure><figure class="frame reveal"><div class="frame-img"><img class="f-a" src="assets/rain-original-1280.jpg" alt="" loading="lazy"><img class="f-b" src="assets/rain-ors-1280.jpg" alt="" loading="lazy"></div>
+      <figcaption><span class="f-num">02</span><span class="f-name"><span lang="en">Rainy day</span><span lang="zh-Hans">雨天</span></span><span class="f-fx">RTGI · RTGI Specular · Solaris · ReGrade</span></figcaption></figure><figure class="frame reveal"><div class="frame-img"><img class="f-a" src="assets/moon-original-1280.jpg" alt="" loading="lazy"><img class="f-b" src="assets/moon-ors-1280.jpg" alt="" loading="lazy"></div>
+      <figcaption><span class="f-num">03</span><span class="f-name"><span lang="en">Moonlit night</span><span lang="zh-Hans">月夜</span></span><span class="f-fx">ReLight · Solaris · ReGrade</span></figcaption></figure><figure class="frame reveal"><div class="frame-img"><img class="f-a" src="assets/night-original-1280.jpg" alt="" loading="lazy"><img class="f-b" src="assets/night-ors-1280.jpg" alt="" loading="lazy"></div>
+      <figcaption><span class="f-num">04</span><span class="f-name"><span lang="en">Rainy night</span><span lang="zh-Hans">雨夜</span></span><span class="f-fx">RTGI Specular · ReLight · Solaris · ReGrade · Film Grain</span></figcaption></figure></div>
+  </div>
+</section>
+<section class="ch" id="ch-07" data-ch="07">
+  <div class="wrap">
+    <header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">07</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">RELIGHT</span><span class="eb-name" lang="zh-Hans">补光</span></p><h2><span lang="en">Add the light the scene was missing.</span><span lang="zh-Hans">补上场景里缺的那盏灯。</span></h2><p class="lead"><span lang="en">ReLight places path-traced lights after the capture. Add-ons built for an in-game overlay work here too: their controls appear in the app, an edit counts only once the add-on confirms it, and any light can be picked for editing.</span><span lang="zh-Hans">ReLight 在截图之后放置路径追踪的灯光。为游戏内覆盖层设计的插件在这里同样可用：控件出现在应用里，插件确认之后编辑才算数，任意一盏灯都能选中再调。</span></p></header>
+    <div class="relight reveal">
+      <figure class="cmp " data-compare style="--pos:48%"><div class="cmp-stage" style="aspect-ratio:16 / 9"><img class="cmp-a" src="assets/moon-original-1920.jpg" alt="" loading="lazy" decoding="async"><div class="cmp-b"><img src="assets/moon-ors-1920.jpg" alt="" loading="lazy" decoding="async"></div><div class="cmp-line" aria-hidden="true"><span class="cmp-knob"></span></div><span class="cmp-tag cmp-tag-a"><span lang="en">Capture</span><span lang="zh-Hans">截图</span></span><span class="cmp-tag cmp-tag-b"><span lang="en">4 lights added</span><span lang="zh-Hans">加了 4 盏灯</span></span><input class="cmp-range" id="cmp-moon" type="range" min="0" max="100" value="48" step="0.1" aria-label="Drag to compare the moonlit capture before and after ReLight"></div></figure>
+      <figure class="panel-shot">
+        <img src="assets/ui-relight-panel.jpg" alt="The ReLight editor in Offline ReShade 0.9.0 listing four lights with light properties" loading="lazy">
+        <figcaption><span lang="en">The ReLight editor in 0.9.0: every light listed, any one editable.</span><span lang="zh-Hans">0.9.0 的 ReLight 编辑器：列出每一盏灯，任意一盏都能调。</span></figcaption>
+      </figure>
+    </div>
+    <dl class="mini wide reveal">
+      <div><dt><span lang="en">LIGHTS</span><span lang="zh-Hans">灯光</span></dt><dd>4</dd></div>
+      <div><dt><span lang="en">SWITCH LIGHT</span><span lang="zh-Hans">切换灯</span></dt><dd>≈ 0.07 s</dd></div>
+      <div><dt><span lang="en">PLACED</span><span lang="zh-Hans">放置</span></dt><dd><span lang="en">from the depth file</span><span lang="zh-Hans">依据深度文件</span></dd></div>
+    </dl>
+  </div>
+</section>
+<section class="ch" id="ch-08" data-ch="08">
+  <div class="wrap">
+    <header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">08</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">THE WINDOW</span><span class="eb-name" lang="zh-Hans">界面</span></p><h2><span lang="en">Everything where you expect it.</span><span lang="zh-Hans">该在哪，就在哪。</span></h2><p class="lead"><span lang="en">Version 0.9.0 redesigns the window around one picture and one list. Same scene, same preset, before and after.</span><span lang="zh-Hans">0.9.0 围绕一张画面、一份列表重新设计了窗口。同一个场景、同一份预设，改版前后对照。</span></p></header>
+    <div class="windows reveal">
+      <figure class="win win-old" tabindex="0"><figcaption><span class="win-ver">0.8.3</span><span lang="en">Before</span><span lang="zh-Hans">改版前</span></figcaption><img src="assets/ui-before-1600.jpg" alt="Offline ReShade 0.8.3 window with nested effects panel" loading="lazy"></figure>
+      <figure class="win win-new"><figcaption><span class="win-ver">0.9.0</span><span lang="en">After</span><span lang="zh-Hans">改版后</span></figcaption><img src="assets/ui-after-1600.jpg" alt="Offline ReShade 0.9.0 window with title-bar commands, one effects list and a status bar" loading="lazy"></figure>
+    </div>
+    <div class="principles"><div class="principle reveal"><h3><span lang="en">Discoverable</span><span lang="zh-Hans">找得到</span></h3><p><span lang="en">One effects list with a switch on every row, parameter search, commands in the title bar, and an Open editor button for add-ons.</span><span lang="zh-Hans">一份效果列表、每行一个开关、参数搜索、命令收进标题栏，插件有「Open editor」按钮。</span></p></div><div class="principle reveal"><h3><span lang="en">Safe</span><span lang="zh-Hans">放心改</span></h3><p><span lang="en">One undo history for app and agent, presets saved only to the file you chose, recovery without losing work.</span><span lang="zh-Hans">应用与 agent 共用撤销历史，预设只存到你选定的文件，恢复时不丢工作。</span></p></div><div class="principle reveal"><h3><span lang="en">Confirmed</span><span lang="zh-Hans">有确认</span></h3><p><span lang="en">An add-on edit counts only once the add-on confirms it. Failures are reported, never silent.</span><span lang="zh-Hans">插件确认之后编辑才算数；失败会明确报告，不会悄悄失效。</span></p></div></div>
+  </div>
+</section>
+<section class="ch" id="ch-09" data-ch="09">
+  <div class="wrap">
+    <header class="ch-head reveal wide"><p class="eyebrow"><span class="eb-num">09</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">TWO HANDS</span><span class="eb-name" lang="zh-Hans">协作</span></p><h2><span lang="en">Work on the same picture as your agent.</span><span lang="zh-Hans">和 agent 在同一张画面上工作。</span></h2></header>
+    <div class="duo duo-flip">
+      <figure class="duo-art reveal"><img src="assets/art-hands.jpg" alt="Concept illustration: a human hand and a hand drawn in cyan light work on the same backlit film frame" loading="lazy"><span class="ai-chip"><span lang="en">Illustration · AI-generated</span><span lang="zh-Hans">插画 · AI 生成</span></span></figure>
+      <div class="duo-copy">
+        <p class="lead reveal"><span lang="en">MCP turns the editor into a renderer an agent can drive. Attached to your running app, it opens, edits and exports in your session — same parameters, same undo history, same batch lock. Headless, it runs experiments without a window.</span><span lang="zh-Hans">MCP 把编辑器变成 agent 能驱动的渲染器。附加到你正在用的应用时，它在你的会话里打开、修改、导出——同一份参数、同一份撤销历史、同一把批处理锁。无窗口时，它可以独自跑实验。</span></p>
+        <p class="kicker reveal"><span lang="en">MEASURE, DON'T GUESS</span><span lang="zh-Hans">测量，而不是猜</span></p>
+        <ul class="measures reveal"><li><span lang="en">Focus from the depth file: read the depth under the sculpture, then set the focus plane.</span><span lang="zh-Hans">从深度文件对焦：读取雕塑处的深度，再设定焦平面。</span></li><li><span lang="en">Lights placed from the depth file, just in front of the surface under each chosen pixel.</span><span lang="zh-Hans">依据深度文件放灯：悬在所选像素处表面的前方。</span></li><li><span lang="en">Every render on this page was produced through MCP, then checked pixel by pixel.</span><span lang="zh-Hans">本页每一张渲染都经由 MCP 生成，再逐像素核对。</span></li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="ch" id="ch-10" data-ch="10">
+  <div class="wrap">
+    <header class="ch-head reveal wide"><p class="eyebrow"><span class="eb-num">10</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">KNOWLEDGE</span><span class="eb-name" lang="zh-Hans">知识</span></p><h2><span lang="en">Read your shaders, not a stale manual.</span><span lang="zh-Hans">读你本机的着色器，而不是过时的手册。</span></h2></header>
+    <div class="duo duo-flip">
+      <div class="insp-stage reveal">
+        <img class="insp-glow" src="assets/night-ors-640.jpg" alt="" loading="lazy">
+        <figure class="inspector" aria-label="MCP responses recorded while rendering this page">
+          <div class="insp-bar"><span></span><span></span><span></span><p>MCP · Offline ReShade 0.9.0</p></div>
+          <div class="insp-body"><div class="ln cmd"><span class="pr">›</span><span class="k">list_effects</span> <span class="v">effectName &quot;MartysMods_LAUNCHPAD.fx&quot;</span></div><div class="ln tech"><span class="k">▸ MartysMods_Launchpad</span></div><div class="ln kv"><span class="key">label</span><span class="s">&quot;iMMERSE: Launchpad (enable and move to the top!)&quot;</span></div><div class="ln cmd"><span class="pr">›</span><span class="k">list_effects</span> <span class="v">effectName &quot;MartysMods_SMAA.fx&quot;</span></div><div class="ln tech"><span class="k">▸ MartysMods_AntiAliasing_Prepass</span></div><div class="ln kv"><span class="key">hidden</span><span class="s">true · forceEnabled true · timeoutMs 1</span></div><div class="ln cmd"><span class="pr">›</span><span class="k">invoke_addon_action</span> <span class="v">MARTYSMODS ReLight · set_light</span></div><div class="ln err"><span class="key">✕ failed</span><span class="s">&quot;Enable Launchpad before ReLight in the effect order.&quot;</span></div></div>
+        </figure>
+      </div>
+      <div class="duo-copy">
+        <p class="lead reveal"><span lang="en">Agents read technique annotations, defaults and the effect source in your own effects folder, and keep short verified notes per effect. When an effect changes, its notes are flagged for re-checking.</span><span lang="zh-Hans">Agent 读取你本机效果目录里的 technique 注解、默认值和源码，并为每个效果记下简短的已验证笔记。效果一改，相关笔记会被标记为需要重新核对。</span></p>
+        <p class="kicker reveal"><span lang="en">CAUGHT IN THE LOOP WHILE MAKING THIS PAGE</span><span lang="zh-Hans">制作本页时在闭环里发现的</span></p>
+        <ol class="caught reveal"><li><span class="c-num">01</span><span lang="en">Launchpad must run first — and that rule lives only in a technique label.</span><span lang="zh-Hans">Launchpad 必须排在最前——这条规则只写在 technique 的标签里。</span></li><li><span class="c-num">02</span><span lang="en">Film Grain's film mode means black-and-white film, not grain colour: the first preview came back grey.</span><span lang="zh-Hans">Film Grain 的 film mode 指黑白胶片而不是颗粒颜色：第一张预览直接变灰。</span></li><li><span class="c-num">03</span><span lang="en">SMAA's one-shot prepass reads as disabled by design: timeoutMs 1.</span><span lang="zh-Hans">SMAA 的一次性预处理按设计读起来就是关闭的：timeoutMs 1。</span></li></ol>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="ch plate-ch" id="ch-11" data-ch="11">
+  <div class="art-plate art-left">
+    <img src="assets/art-bench.jpg" alt="Concept illustration: a jeweller's loupe over a glowing glass slide of a rainy street on a workbench" loading="lazy">
+    <span class="ai-chip"><span lang="en">Illustration · AI-generated</span><span lang="zh-Hans">插画 · AI 生成</span></span>
+    <div class="wrap art-over"><header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">11</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">YOUR FIX</span><span class="eb-name" lang="zh-Hans">你的修改</span></p><h2><span lang="en">Fix it, extend it, prove it.</span><span lang="zh-Hans">修好它，扩展它，证明它。</span></h2><p class="lead"><span lang="en">Ask an agent to fix a bug in an effect, or to add something the distribution never planned for. It edits a copy, reloads, renders, measures the difference and records what it verified — in your session, on your GPU, against your exact files.</span><span lang="zh-Hans">让 agent 修一个效果里的问题，或加上发行版没考虑到的需求。它改副本、重载、渲染、量化差异，再记下验证过的结论——就在你的会话里、你的显卡上、针对你手里的那一版文件。</span></p></header></div>
+  </div>
+  <div class="wrap">
+    <ol class="loop"><li class="step reveal"><span class="lens"><span>‹/›</span></span><span class="s-num">01</span><span class="s-name"><span lang="en">Read</span><span lang="zh-Hans">读</span></span></li><li class="step reveal"><span class="lens"><span>±</span></span><span class="s-num">02</span><span class="s-name"><span lang="en">Edit a copy</span><span lang="zh-Hans">改副本</span></span></li><li class="step reveal"><span class="lens"><span>↻</span></span><span class="s-num">03</span><span class="s-name"><span lang="en">Reload</span><span lang="zh-Hans">重载</span></span></li><li class="step reveal"><span class="lens"><img src="assets/night-ors-640.jpg" alt="" loading="lazy"></span><span class="s-num">04</span><span class="s-name"><span lang="en">Render</span><span lang="zh-Hans">渲染</span></span></li><li class="step reveal"><span class="lens"><span>Δ</span></span><span class="s-num">05</span><span class="s-name"><span lang="en">Measure</span><span lang="zh-Hans">量化</span></span></li><li class="step reveal"><span class="lens"><span>✓</span></span><span class="s-num">06</span><span class="s-name"><span lang="en">Note</span><span lang="zh-Hans">记录</span></span></li></ol>
+    <div class="story reveal">
+      <p class="kicker"><span lang="en">IT ALREADY HAPPENED</span><span lang="zh-Hans">这件事已经发生过</span></p>
+      <p class="story-text"><span lang="en">ReLight could only edit its newest light. In the loop, an agent found that the add-on caches its selection until the effect reloads, built a light picker around that, and verified the switch takes about 0.07 s. It shipped in 0.9.0.</span><span lang="zh-Hans">ReLight 原本只能编辑最新那盏灯。在闭环里，agent 发现插件会把选中状态缓存到效果重载为止，据此做出了灯光选择器，并验证切换只要约 0.07 秒。它随 0.9.0 发布。</span></p>
+      <p class="fine"><span lang="en">Edit copies, keep a patch, and check a third-party effect's license before you share a modified version.</span><span lang="zh-Hans">修改时用副本、保留补丁；分享改过的第三方效果之前，先看它的许可。</span></p>
+    </div>
+  </div>
+</section>
+<section class="ch plate-ch" id="ch-12" data-ch="12">
+  <div class="art-plate art-close">
+    <img src="assets/moon-ors-1920.jpg" alt="Rainline on a moonlit night with four warm and cool lights added by ReLight" loading="lazy">
+    <p class="plate-meta plate-meta-in"><span>RAINLINE · <span lang="en">MOONLIT NIGHT</span><span lang="zh-Hans">月夜</span> · RELIGHT</span><span><span lang="en">OFFLINE RESHADE EXPORT</span><span lang="zh-Hans">OFFLINE RESHADE 导出</span></span></p>
+    <div class="wrap art-over"><header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">12</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">START</span><span class="eb-name" lang="zh-Hans">开始</span></p><h2><span lang="en">Start with your own capture.</span><span lang="zh-Hans">从你自己的截图开始。</span></h2></header></div>
+  </div>
+  <div class="wrap">
+    <ol class="start"><li class="start-step reveal"><span class="st-num">01</span><h3><span lang="en">Download</span><span lang="zh-Hans">下载</span></h3><p><span lang="en">Get the portable 0.9.0 package from GitHub Releases. The .NET and Windows App SDK runtimes are included.</span><span lang="zh-Hans">从 GitHub Releases 下载 0.9.0 便携包，已包含 .NET 与 Windows App SDK 运行时。</span></p></li><li class="start-step reveal"><span class="st-num">02</span><h3><span lang="en">Bring your effects</span><span lang="zh-Hans">放入你的效果</span></h3><p><span lang="en">Put your own FX, textures and add-ons into Effects, Textures and Addons. The package ships those folders empty.</span><span lang="zh-Hans">把你自己的 FX、贴图和插件放进 Effects、Textures、Addons。发行包里这些文件夹是空的。</span></p></li><li class="start-step reveal"><span class="st-num">03</span><h3><span lang="en">Open a capture</span><span lang="zh-Hans">打开截图</span></h3><p><span lang="en">Open a color + depth pair from the KK / KKS plugin, or listen for the game's next export.</span><span lang="zh-Hans">打开 KK / KKS 插件导出的颜色与深度，或监听游戏的下一次导出。</span></p></li><li class="start-step reveal"><span class="st-num">04</span><h3><span lang="en">Connect an agent</span><span lang="zh-Hans">连接 agent</span></h3><p><span lang="en">Optional: point an MCP client at Mcp\OfflineReShade.Mcp.exe — attach to the running app, or run headless.</span><span lang="zh-Hans">可选：让 MCP 客户端连接 Mcp\OfflineReShade.Mcp.exe——附加到运行中的应用，或无窗口运行。</span></p></li></ol>
+    <div class="links reveal"><a class="link" href="https://github.com/tomTom1010-IEE/Offline_Reshade" rel="noopener"><span lang="en">Repository</span><span lang="zh-Hans">仓库</span><span aria-hidden="true">↗</span></a><a class="link" href="https://github.com/tomTom1010-IEE/Offline_Reshade/releases" rel="noopener"><span lang="en">Releases</span><span lang="zh-Hans">发行版</span><span aria-hidden="true">↗</span></a><a class="link" href="https://github.com/tomTom1010-IEE/Offline_Reshade/blob/main/docs/MCP.md" rel="noopener"><span lang="en">MCP guide</span><span lang="zh-Hans">MCP 指南</span><span aria-hidden="true">↗</span></a><a class="link" href="https://github.com/tomTom1010-IEE/Offline_Reshade/blob/main/docs/ADDON_SERVICES.md" rel="noopener"><span lang="en">Add-on services</span><span lang="zh-Hans">插件服务</span><span aria-hidden="true">↗</span></a></div>
+    <p class="fine">Offline ReShade 0.9.0 · Native RPC 8 · ReShade 6.7.3 · Windows x64</p>
+  </div>
+</section>
+<section class="ch" id="ch-13" data-ch="13">
+  <div class="wrap">
+    <header class="ch-head reveal"><p class="eyebrow"><span class="eb-num">13</span><span class="eb-of">/ 13</span><span class="eb-name" lang="en">CREDITS</span><span class="eb-name" lang="zh-Hans">取之有道</span></p><h2><span lang="en">Credit where it is due.</span><span lang="zh-Hans">取之有道。</span></h2><p class="lead"><span lang="en">Offline ReShade ships no third-party effects. What you see here belongs to the people below.</span><span lang="zh-Hans">Offline ReShade 不附带任何第三方效果。本页呈现的内容归属于以下作者。</span></p></header>
+    <div class="table-wrap reveal"><table class="credits"><thead><tr><th><span lang="en">Work</span><span lang="zh-Hans">作品</span></th><th><span lang="en">By</span><span lang="zh-Hans">作者</span></th><th><span lang="en">Terms</span><span lang="zh-Hans">条款</span></th></tr></thead><tbody><tr><th scope="row"><span lang="en">Offline ReShade</span><span lang="zh-Hans">Offline ReShade</span></th><td><span lang="en">tomTom1010-IEE</span><span lang="zh-Hans">tomTom1010-IEE</span></td><td><span lang="en">AGPL-3.0-only</span><span lang="zh-Hans">AGPL-3.0-only</span></td></tr><tr><th scope="row"><span lang="en">ReShade</span><span lang="zh-Hans">ReShade</span></th><td><span lang="en">crosire and contributors</span><span lang="zh-Hans">crosire 及贡献者</span></td><td><span lang="en">BSD-3-Clause</span><span lang="zh-Hans">BSD-3-Clause</span></td></tr><tr><th scope="row"><span lang="en">iMMERSE effects and add-ons</span><span lang="zh-Hans">iMMERSE 效果与插件</span></th><td><span lang="en">Pascal Gilcher (Marty McFly)</span><span lang="zh-Hans">Pascal Gilcher（Marty McFly）</span></td><td><span lang="en">Used under the owner's license; not included in Offline ReShade</span><span lang="zh-Hans">依所有者许可使用；不随 Offline ReShade 分发</span></td></tr><tr><th scope="row"><span lang="en">Rainline scene and captures</span><span lang="zh-Hans">Rainline 场景与截图</span></th><td><span lang="en">Koikatsu Sunshine scene by tomTom1010-IEE; sky by Greg Zaal, scanned surfaces by Rob Tuytel and Dimitrios Savva (Poly Haven)</span><span lang="zh-Hans">tomTom1010-IEE 制作的 Koikatsu Sunshine 场景；天空 Greg Zaal，扫描材质 Rob Tuytel、Dimitrios Savva（Poly Haven）</span></td><td><span lang="en">Poly Haven assets CC0</span><span lang="zh-Hans">Poly Haven 素材 CC0</span></td></tr><tr><th scope="row"><span lang="en">Illustrations, chapters 02, 09, 11</span><span lang="zh-Hans">插画（第 02、09、11 章）</span></th><td><span lang="en">Generated for this page with OpenAI gpt-image-2.6</span><span lang="zh-Hans">为本页用 OpenAI gpt-image-2.6 生成</span></td><td><span lang="en">Concept art — not Offline ReShade output</span><span lang="zh-Hans">概念插画——不是 Offline ReShade 输出</span></td></tr><tr><th scope="row"><span lang="en">Fonts</span><span lang="zh-Hans">字体</span></th><td><span lang="en">Archivo, IBM Plex Sans and Mono, Noto Sans SC</span><span lang="zh-Hans">Archivo、IBM Plex Sans 与 Mono、Noto Sans SC</span></td><td><span lang="en">SIL Open Font License</span><span lang="zh-Hans">SIL Open Font License</span></td></tr></tbody></table></div>
+    <p class="fine"><span lang="en">Renders: unretouched Offline ReShade 0.9.0 exports at 3840 × 2160, resized and JPEG-encoded for the web. Presets, prompts and SHA-256 checksums are in the source package.</span><span lang="zh-Hans">渲染：未经修图的 Offline ReShade 0.9.0 导出（3840 × 2160），仅为网页缩放与 JPEG 编码。预设、插画提示词与 SHA-256 校验值见源文件包。</span></p>
+  </div>
+</section></main>
+<footer class="foot"><div class="wrap foot-in"><span class="foot-mark">Offline ReShade</span><span class="foot-meta">SHOWCASE · 0.9.0</span><a class="foot-url" href="https://github.com/tomTom1010-IEE/Offline_Reshade">github.com/tomTom1010-IEE/Offline_Reshade</a></div></footer>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l, save) => {
+    root.setAttribute('data-lang', l); root.lang = l === 'zh' ? 'zh-Hans' : 'en';
+    document.querySelectorAll('.bar-lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+    if (save) { try { localStorage.setItem('ors-showcase-lang', l); } catch (e) {} }
+  };
+  setLang(root.getAttribute('data-lang') || 'en', false);
+  document.querySelectorAll('.bar-lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang, true)));
+
+  const bar = document.querySelector('[data-bar]');
+  const onScroll = () => bar.classList.toggle('is-solid', window.scrollY > 40);
+  onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+
+  const segs = [...document.querySelectorAll('.bs-seg')];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const n = e.target.dataset.ch;
+    segs.forEach(s => s.setAttribute('aria-current', String(s.getAttribute('href') === '#ch-' + n)));
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  document.querySelectorAll('[data-ch]').forEach(s => io.observe(s));
+
+  const reveal = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); reveal.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach(el => reveal.observe(el));
+
+  document.querySelectorAll('[data-compare]').forEach(c => {
+    const range = c.querySelector('.cmp-range');
+    const set = v => { c.style.setProperty('--pos', v + '%'); range.value = v; };
+    range.addEventListener('input', () => set(range.value));
+    const stage = c.querySelector('.cmp-stage');
+    let drag = false;
+    const at = ev => { const r = stage.getBoundingClientRect(); set(Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100)).toFixed(1)); };
+    stage.addEventListener('pointerdown', ev => { drag = true; stage.setPointerCapture(ev.pointerId); at(ev); });
+    stage.addEventListener('pointermove', ev => { if (drag) at(ev); });
+    stage.addEventListener('pointerup', () => { drag = false; });
+    stage.addEventListener('pointercancel', () => { drag = false; });
+  });
+
+  document.querySelectorAll('[data-viewer]').forEach(v => {
+    const tabs = [...v.querySelectorAll('[role=tab]')];
+    const show = i => {
+      tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.i === i)));
+      v.querySelectorAll('.v-stage img, .v-cap').forEach(x => x.classList.toggle('is-on', x.dataset.i === i));
+    };
+    tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.i)));
+    v.querySelector('[role=tablist]').addEventListener('keydown', ev => {
+      const cur = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');
+      const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const next = tabs[(cur + d + tabs.length) % tabs.length]; next.focus(); show(next.dataset.i); ev.preventDefault();
+    });
+  });
+
+  document.querySelectorAll('[data-strip-toggle]').forEach(g => {
+    const strip = document.querySelector('[data-strip]');
+    g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      strip.dataset.show = b.dataset.show;
+      g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+  });
+})();
+</script>
+</body>
+</html>
