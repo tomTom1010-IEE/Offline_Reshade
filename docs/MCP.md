@@ -425,9 +425,9 @@ and `OFFLINE_RESHADE_TEST_DEVICE_LOSS_MARKER` environment variables. Normal runs
 do not set these. A marker simulates the device-failure path without resetting the
 system GPU; it does not replace hardware driver-reset testing.
 
-## Maintenance contract (0.8.3)
+## Maintenance contract
 
-Native RPC is now **7**, automation broker **7**, custom offline DLL API **1**,
+The 0.9.0 package uses native RPC **8**, automation broker **8**, custom offline DLL API **1**,
 and preview bridge ABI **3**. These are internal component contracts, separate
 from MCP's negotiated stdio protocol. Connecting or attaching validates the
 contract and pinned upstream before any mutation; update the whole package together.
@@ -451,8 +451,8 @@ It is transient and resets when the native runtime is rebuilt. `export_image` an
 preview-capture tools continue to return processed pixels even while comparison is
 active. For an intentional output without effects, use `set_effects_enabled`.
 
-Native RPC 7 and broker 7 are required; this does not change the upstream ReShade
-API or preview bridge ABI.
+Preview comparison was introduced with native RPC 7 and broker 7. For current
+component versions see the [maintenance baseline](MAINTENANCE.md).
 
 
 ### Frozen batch tasks (broker 7)
