@@ -5,7 +5,7 @@
 ## 复现条件
 
 1. 使用本机已有的 ReLight Add-on、对应的 `MartysMods_RELIGHT.fx`、Launchpad 和一组配对的颜色及深度图。本次使用 Geo01 样本和单独的测试预设。
-2. 启用全局效果，依次启用 Launchpad 和 ReLight。在新的预览会话中关闭 **Always show addon window when shader is enabled**，保持 **Native compatibility controls** 折叠。
+2. 在测试预设中启用 Launchpad 和 ReLight（按此顺序），关闭 **Always show addon window when shader is enabled**。用该预设启动新的预览会话，启用全局效果，保持 **Native compatibility controls** 折叠。
 3. 切到 **Add-ons**，在 **ImGui compatibility controls** 下点击 ReLight 的 **Open editor**。检查是否出现 **Light Management**。
 
 ## 原因与修复
@@ -19,6 +19,7 @@
 | 构建与设置 | 窗口和运行时读回 |
 | --- | --- |
 | 0.9.0 发行包，Always show 关 | 点击后停在 `opening…`，事件叠加层没有编辑控件。 |
+| 0.9.0 发行包，以 Always show 开启动，再在同一会话关闭 | 读回为 false，但本次点击能打开编辑器，捕获到 19 条记录。复查故障时应从关闭该选项的预设新开会话。 |
 | 从 `1c0b7976` 构建，Always show 关 | 相同输入和预设下复现相同行为。 |
 | 修复构建，Always show 关 | 出现 Light Management。该样本捕获到 19 条编辑器记录，关闭后为 0，再次打开为 19。切到 Effects 再返回通过。两项布尔值最终均为 false。 |
 | 修复构建，Always show 开 | 首次打开、关闭再开和切页返回均通过。Always show 保持 true，一次性按钮回到 false。 |
