@@ -10,6 +10,8 @@ The bridge still depends on ImGui callbacks and cannot provide stable business i
 
 WinUI labels mirrored widgets the way ImGui shows them: text after `##` is an ID and is hidden, icon-font glyphs (private-use code points) are dropped, and a text line drawn just before an unlabeled widget becomes that widget's label. A multi-value widget whose hidden ID names its parts, such as ReLight's `##TempTint`, gets one heading per value. Some add-ons, including ReLight, ReGrade+ and Parallax DOF, draw their editor only while their overlay is open. The compatibility section offers an **Open editor** button for these, which selects that overlay natively without showing the native surface; it closes when the Add-ons page is hidden and reopens when it returns. Loaded DLLs and supported event registrations do not imply verified rendering or complete UI support. Parallax DOF explicitly requires IGCS camera input unavailable from a static image.
 
+For ReLight, enable its technique and choose **Open editor**. If the selected overlay has no editor controls yet, WinUI presses the shader's **Open Addon Window** button and waits for the controls. This works with **Always show** turned off.
+
 ## Independent business interface
 
 An Add-on may export `OfflineReShadeAddonServiceV1` as declared in [the SDK header](../include/offline_addon_service.hpp). This interface executes on the runtime owner thread without opening ImGui. It provides `get`, `set` and `action` using UTF-8 JSON. The returned buffer remains owned by the Add-on and is limited to 1 MiB. `get` must be read-only. Writes must validate parameters, complete synchronously and return actual state or an error. Native callbacks run in-process with the same trust boundary as ordinary ReShade Add-ons.

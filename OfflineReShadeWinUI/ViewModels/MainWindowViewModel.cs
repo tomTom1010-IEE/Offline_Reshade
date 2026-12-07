@@ -582,6 +582,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
     public Task PressUniformAsync(UniformViewModel uniform) => _automation.ExecuteAsync("press_uniform", AutomationEngine.Json(new { id = uniform.Id }));
 
+    public Task OpenReLightWindowAsync()
+    {
+        const string effect = "MartysMods_RELIGHT.fx";
+        if (!EffectsEnabled || !Techniques.Any(t => t.EffectName == effect && t.IsEnabled))
+            throw new InvalidOperationException("Enable the ReLight technique and global effects before opening its editor.");
+
+        var button = Effects.FirstOrDefault(e => e.Name == effect)?.Uniforms.Find(u =>
+            u.Name == "SHOW_ADDON_OVERLAY" && u.UiType == "button" && u.Type == "bool" && !u.IsReadOnly);
+        if (button == null)
+            throw new InvalidOperationException("The loaded ReLight shader does not expose its Open Addon Window button.");
+        return PressUniformAsync(button);
+    }
+
     public void QueueUniformEdit(UniformViewModel uniform, object value)
     {
         if (uniform.AddonService.Length != 0) { _pendingEdits.Enqueue("service:" + uniform.AddonService + ":" + uniform.Id, () => SetServiceParameterAsync(uniform, value)); return; }

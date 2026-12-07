@@ -10,6 +10,8 @@ can read technique annotations, defaults and effect source, and keep verified no
 See [CHANGELOG](CHANGELOG.md), [MCP setup and tools](docs/MCP.md), [Add-on interfaces](docs/ADDON_SERVICES.md),
 [maintenance and upgrades](docs/MAINTENANCE.md), and the [stability plan](docs/STABILITY_PLAN.md).
 
+The source repository keeps the [development history and handoffs](https://github.com/tomTom1010-IEE/Offline_Reshade/tree/main/docs/development) in `docs/development/`.
+
 The portable release includes both .NET and Windows App SDK runtime dependencies.
 User settings are saved in `%LOCALAPPDATA%\OfflineReShade\settings.json`; existing
 `OfflineReShadeWinUI.settings.json` files beside the executable are imported when
