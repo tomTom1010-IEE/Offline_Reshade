@@ -1,5 +1,7 @@
 # Unreleased
 
+- In WinUI, ReLight's **Open editor** opens its light controls with **Always show** turned off.
+
 - Offline ReShade is now licensed under AGPL-3.0-only; the repository's `LICENSE` previously held GPL-3.0. ReShade's code keeps its BSD 3-clause license (`LICENSE.md`). Release packages now include `LICENSE` beside `LICENSE.md`.
 
 # Offline ReShade 0.9.0

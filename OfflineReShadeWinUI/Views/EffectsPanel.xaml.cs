@@ -81,7 +81,8 @@ public sealed partial class EffectsPanel : UserControl, IDisposable
     private bool _addonGpuFailed;
     private bool _buildingAddonOverlayTabs;
     private bool _updatingAddonControlValues;
-    private string _activeNativeAddonOverlayId = string.Empty;
+    private (string Id, bool OpenReLight) _requestedOverlay = (string.Empty, false);
+    private int _overlayRequestVersion;
     // An add-on editor opened from the compatibility controls; it stays open while the Add-ons page shows.
     private string? _editorOverlayId;
     private string? _draggedEffectName;
@@ -133,7 +134,8 @@ public sealed partial class EffectsPanel : UserControl, IDisposable
         if (args.PropertyName == nameof(MainWindowViewModel.IsPreviewRunning))
         {
             if (!ViewModel.IsPreviewRunning) { _addonOverlayPreview.Dispose(); _addonGpuFailures = 0; _addonRetryAt = DateTimeOffset.MinValue; _addonGpuFailed = false; }
-            _activeNativeAddonOverlayId = string.Empty;
+            _requestedOverlay = (string.Empty, false);
+            ++_overlayRequestVersion;
         }
         if (args.PropertyName is nameof(MainWindowViewModel.IsEffectsLoading) or nameof(MainWindowViewModel.IsPreviewRunning)) UpdateEffectsState();
         if (args.PropertyName == nameof(MainWindowViewModel.SharedAddonOverlayHandle)) { _lastRequestedAddonOverlayWidth = _lastRequestedAddonOverlayHeight = 0; }
@@ -234,24 +236,44 @@ public sealed partial class EffectsPanel : UserControl, IDisposable
             }
         }
 
-        _ = SyncNativeAddonOverlayAsync(visible ? selectedOverlay : editorActive ? editor : null);
+        var target = visible ? selectedOverlay : editorActive ? editor : null;
+        var openReLight = editorActive && editor!.AddonName == MainWindowViewModel.ReLightAddon && target?.Id == editor.Id;
+        _ = SyncNativeAddonOverlayAsync(target, openReLight);
     }
 
-    private async Task SyncNativeAddonOverlayAsync(AddonOverlayViewModel? overlay)
+    private async Task SyncNativeAddonOverlayAsync(AddonOverlayViewModel? overlay, bool openReLight)
     {
-        var requestedId = overlay?.Id ?? string.Empty;
-        if (!ViewModel.IsPreviewRunning)
+        var request = (overlay?.Id ?? string.Empty, openReLight);
+        if (!ViewModel.IsPreviewRunning || request == _requestedOverlay)
             return;
-        if (string.Equals(requestedId, _activeNativeAddonOverlayId, StringComparison.Ordinal))
-            return;
-
-        if (await RunUiCommandAsync(() => ViewModel.SelectNativeAddonOverlayAsync(overlay)))
+        _requestedOverlay = request;
+        var version = ++_overlayRequestVersion;
+        bool IsCurrent() => !_isClosing && version == _overlayRequestVersion;
+        try
         {
-            _activeNativeAddonOverlayId = requestedId;
-            // The add-on draws its controls on the next frames; show them without waiting for the next poll.
+            await ViewModel.SelectNativeAddonOverlayAsync(overlay);
+            // Give the selected overlay a chance to draw, including an already open ReLight window.
             await Task.Delay(250);
-            if (!_isClosing && string.Equals(requestedId, _activeNativeAddonOverlayId, StringComparison.Ordinal))
-                await RunUiCommandAsync(ViewModel.RefreshAddonUiAsync);
+            if (!IsCurrent()) return;
+            await ViewModel.RefreshAddonUiAsync();
+            if (!openReLight || !IsCurrent() || HasEditorControls(overlay!)) return;
+
+            await ViewModel.OpenReLightWindowAsync();
+            for (var attempt = 0; attempt < 10; ++attempt)
+            {
+                await Task.Delay(200);
+                if (!IsCurrent()) return;
+                await ViewModel.RefreshAddonUiAsync();
+                if (!IsCurrent() || HasEditorControls(overlay!)) return;
+            }
+            throw new InvalidOperationException("ReLight opened no editor controls. Check the ReLight technique and compile log, then try again.");
+        }
+        catch (Exception ex)
+        {
+            if (!IsCurrent()) return;
+            if (openReLight) SetAddonEditor(null);
+            else _requestedOverlay = default;
+            ViewModel.ReportUiError(ex);
         }
     }
 
@@ -1189,7 +1211,7 @@ public sealed partial class EffectsPanel : UserControl, IDisposable
         {
             var isOpen = string.Equals(_editorOverlayId, overlay.Id, StringComparison.Ordinal);
             // Settings windows are captured while closed; only the editor's own controls count.
-            var hasControls = ViewModel.AddonImGuiControls.Any(control => control.Addon == overlay.AddonName && control.Overlay == overlay.DisplayName);
+            var hasControls = HasEditorControls(overlay);
             // Add-ons that draw without being opened already show their controls; nothing to offer.
             if (!isOpen && hasControls) continue;
 
@@ -1210,6 +1232,9 @@ public sealed partial class EffectsPanel : UserControl, IDisposable
         }
         return panel.Children.Count == 1 ? null : panel;
     }
+
+    private bool HasEditorControls(AddonOverlayViewModel overlay) =>
+        ViewModel.AddonImGuiControls.Any(control => control.Addon == overlay.AddonName && control.Overlay == overlay.DisplayName);
 
     private void SetAddonEditor(AddonOverlayViewModel? overlay)
     {
