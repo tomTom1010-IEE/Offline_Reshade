@@ -2,6 +2,10 @@
 
 # Offline ReShade
 
+**0.10.0** brings shader reload and image analysis to MCP. An agent can adjust a preset, inspect the render, edit a local FX copy with its coding tools and recompile it without restarting the session. Compare exports or measure a region to guide the next change.
+
+[Download the Windows x64 release](https://github.com/tomTom1010-IEE/Offline_Reshade/releases/latest) · [Explore Rainline and the MCP workflow](https://tomtom1010-iee.github.io/Offline_Reshade/?lang=en#mcp) · [Connect an agent](docs/MCP.md)
+
 Version 0.9.0 redesigns the window: commands in the title bar, a status bar, and one
 effects list with a switch on each row. Opening, exporting, presets, undo history and
 batch jobs are shared between the app and MCP. Add-on edits are confirmed, verified Marty

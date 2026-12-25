@@ -16,8 +16,8 @@ custom offline entry points in addition to the public ReShade API.
 |---|---:|---|
 | ReShade public add-on API | 20 | Header/layout fingerprint and upstream identity |
 | Custom offline DLL API | 1 | Host checks DLL export before creating a runtime |
-| Native JSON RPC | 7 | Exact editable snapshots and preview-only original/processed selection |
-| WinUI automation broker | 7 | Shared FX history, preview comparison and frozen batch tasks with per-item results |
+| Native JSON RPC | 8 | Editable snapshots, preview selection and confirmed Add-on ImGui writes |
+| WinUI automation broker | 8 | Shared FX history, frozen batch tasks and confirmed Add-on edits |
 | Preview bridge ABI | 3 | WinUI checks export before creating a panel |
 
 Additive offline exports that the host looks up by name are optional and do not

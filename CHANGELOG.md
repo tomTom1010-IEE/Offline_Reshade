@@ -1,5 +1,11 @@
 # Unreleased
 
+# Offline ReShade 0.10.0
+
+- MCP agents can now recompile one edited FX file or reload the full stack with `reload_effects`. The result includes compiler diagnostics and reports which edits and undo history were preserved.
+- `compare_images` compares two same-size PNGs over the full frame or a selected region, with an optional difference heat map. `image_stats` measures brightness and color across regions of a PNG.
+- An agent can read shader source, edit a local copy with its own coding tools, reload the effect, and use the rendered result to guide the next change. See the [Rainline walkthrough](https://tomtom1010-iee.github.io/Offline_Reshade/#mcp) and [MCP guide](docs/MCP.md).
+- Native RPC and the WinUI automation broker remain at version 8. Update the complete Windows package to get both the new MCP tools and the renderer's compiler diagnostics.
 - Offline ReShade is now licensed under AGPL-3.0-only; the repository's `LICENSE` previously held GPL-3.0. ReShade's code keeps its BSD 3-clause license (`LICENSE.md`). Release packages now include `LICENSE` beside `LICENSE.md`.
 
 # Offline ReShade 0.9.0
